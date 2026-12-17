@@ -1,0 +1,26 @@
+export type Exercise = { id: number; difficulty: string; words: string[] }
+
+export type CheckResult = {
+  result: 'correct' | 'incorrect'
+  explanation: string
+  correct_answer: string | null
+}
+
+async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`/api${url}`, options)
+  if (!response.ok) throw new Error('Request failed')
+  return response.json()
+}
+
+export function getExercise(excludeId?: number) {
+  const query = excludeId ? `?exclude_id=${excludeId}` : ''
+  return request<Exercise>(`/exercises/word-arrangement/random${query}`)
+}
+
+export function checkAnswer(id: number, answer: string) {
+  return request<CheckResult>(`/exercises/${id}/check`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ answer }),
+  })
+}
