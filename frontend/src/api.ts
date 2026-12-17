@@ -1,7 +1,7 @@
 export type Exercise = { id: number; difficulty: string; words: string[] }
 
 export type CheckResult = {
-  result: 'correct' | 'incorrect'
+  result: 'correct' | 'incorrect' | 'changed_meaning' | 'needs_review'
   explanation: string
   correct_answer: string | null
 }

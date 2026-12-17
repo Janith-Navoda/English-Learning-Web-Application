@@ -14,6 +14,6 @@ class AnswerIn(BaseModel):
 
 
 class CheckResult(BaseModel):
-    result: Literal["correct", "incorrect"]
+    result: Literal["correct", "incorrect", "changed_meaning", "needs_review"]
     explanation: str
     correct_answer: str | None = None

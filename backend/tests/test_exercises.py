@@ -8,6 +8,8 @@ from app.database import Base, get_session
 from app.main import app
 from app.models import AcceptedAnswer, Exercise
 
+from app.ai import AIVerdict, get_evaluator
+
 
 @pytest.fixture
 def client():
@@ -67,3 +69,17 @@ def test_unknown_exercise(client):
     response = client.post("/exercises/99/check", json={"answer": "Hello"})
 
     assert response.status_code == 404
+
+
+def test_unlisted_order_goes_to_ai(client):
+    class FakeEvaluator:
+        def evaluate(self, target, answer):
+            return AIVerdict(result="needs_review", explanation="Fake.")
+
+    app.dependency_overrides[get_evaluator] = FakeEvaluator
+
+    response = client.post(
+        "/exercises/1/check", json={"answer": "To school she goes every day"}
+    )
+
+    assert response.json()["result"] == "needs_review"

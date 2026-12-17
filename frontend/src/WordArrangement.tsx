@@ -5,6 +5,13 @@ import { checkAnswer, getExercise, type Exercise } from './api'
 const tile = 'rounded-lg border px-3 py-2 disabled:opacity-60'
 const button = 'rounded-lg bg-blue-700 px-4 py-2 text-white disabled:opacity-40'
 
+const messages = {
+  correct: 'Correct!',
+  incorrect: 'Not quite.',
+  changed_meaning: 'Good grammar, but the meaning changed.',
+  needs_review: "We're not sure about this one.",
+}
+
 export default function WordArrangement() {
   const [previousId, setPreviousId] = useState<number>()
   const { data, isPending, isError } = useQuery({
@@ -62,7 +69,7 @@ function Question({ exercise, onNext }: { exercise: Exercise; onNext: () => void
       {check.isSuccess ? (
         <div role="status" className="space-y-2">
           <p className="font-bold">
-            {check.data.result === 'correct' ? 'Correct!' : 'Not quite.'}
+            {messages[check.data.result]}
           </p>
           {check.data.correct_answer && <p>Answer: {check.data.correct_answer}</p>}
           <p>{check.data.explanation}</p>

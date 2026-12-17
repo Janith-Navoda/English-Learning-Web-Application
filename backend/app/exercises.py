@@ -9,6 +9,9 @@ from app.evaluation import is_accepted
 from app.models import Exercise
 from app.schemas import AnswerIn, CheckResult, ExerciseOut
 
+from app.ai import AnswerEvaluator, get_evaluator
+from app.evaluation import is_accepted, same_words
+
 router = APIRouter(prefix="/exercises", tags=["exercises"])
 
 
@@ -45,15 +48,28 @@ def random_exercise(
 
 @router.post("/{exercise_id}/check", response_model=CheckResult)
 def check_answer(
-    exercise_id: int, body: AnswerIn, session: Session = Depends(get_session)
+    exercise_id: int,
+    body: AnswerIn,
+    session: Session = Depends(get_session),
+    evaluator: AnswerEvaluator = Depends(get_evaluator),
 ) -> CheckResult:
     exercise = session.get(Exercise, exercise_id)
     if exercise is None:
         raise HTTPException(404, "Exercise not found")
 
-    correct = is_accepted(body.answer, [a.text for a in exercise.answers])
+    target = primary_answer(exercise)
+    explanation = exercise.explanation
+
+    if is_accepted(body.answer, [a.text for a in exercise.answers]):
+        result = "correct"
+    elif not same_words(body.answer, target):
+        result = "incorrect"
+    else:
+        verdict = evaluator.evaluate(target, body.answer)
+        result, explanation = verdict.result, verdict.explanation
+
     return CheckResult(
-        result="correct" if correct else "incorrect",
-        explanation=exercise.explanation,
-        correct_answer=None if correct else primary_answer(exercise),
+        result=result,
+        explanation=explanation,
+        correct_answer=None if result == "correct" else target,
     )
