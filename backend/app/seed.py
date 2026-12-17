@@ -16,39 +16,45 @@ class SeedExercise(BaseModel):
     difficulty: Literal["easy", "medium", "hard"]
     answers: list[str] = Field(min_length=1)
     explanation: str
+    tense: str
+    word_order: str
 
 
 def seed() -> None:
     items = TypeAdapter(list[SeedExercise]).validate_python(
         json.loads(DATA_FILE.read_text(encoding="utf-8"))
     )
-    added = 0
+    added = updated = 0
 
     with Session(engine) as session, session.begin():
         for item in items:
-            exists = session.scalar(
-                select(AcceptedAnswer.id).where(
+            exercise = session.scalar(
+                select(Exercise)
+                .join(Exercise.answers)
+                .where(
                     AcceptedAnswer.text == item.answers[0],
                     AcceptedAnswer.is_primary,
                 )
             )
-            if exists:
-                continue
-
-            session.add(
-                Exercise(
+            if exercise is None:
+                exercise = Exercise(
                     type="word_arrangement",
-                    difficulty=item.difficulty,
-                    explanation=item.explanation,
                     answers=[
                         AcceptedAnswer(text=text, is_primary=index == 0)
                         for index, text in enumerate(item.answers)
                     ],
                 )
-            )
-            added += 1
+                session.add(exercise)
+                added += 1
+            else:
+                updated += 1
 
-    print(f"Added {added} exercises.")
+            exercise.difficulty = item.difficulty
+            exercise.explanation = item.explanation
+            exercise.tense = item.tense
+            exercise.word_order = item.word_order
+
+    print(f"Added {added}, updated {updated} exercises.")
 
 
 if __name__ == "__main__":

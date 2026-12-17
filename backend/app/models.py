@@ -11,6 +11,8 @@ class Exercise(Base):
     type: Mapped[str] = mapped_column(String(30), index=True)
     difficulty: Mapped[str] = mapped_column(String(10))
     explanation: Mapped[str] = mapped_column(Text)
+    tense: Mapped[str | None] = mapped_column(String(50))
+    word_order: Mapped[str | None] = mapped_column(String(150))
 
     answers: Mapped[list["AcceptedAnswer"]] = relationship(
         back_populates="exercise", cascade="all, delete-orphan"
