@@ -17,3 +17,14 @@ class CheckResult(BaseModel):
     result: Literal["correct", "incorrect", "changed_meaning", "needs_review"]
     explanation: str
     correct_answer: str | None = None
+
+
+class GeneratedExercise(BaseModel):
+    answers: list[str] = Field(min_length=1)
+    explanation: str
+    tense: str = Field(max_length=50)
+    word_order: str = Field(max_length=150)
+
+
+class GeneratedBatch(BaseModel):
+    exercises: list[GeneratedExercise]

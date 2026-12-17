@@ -36,25 +36,28 @@ FALLBACK = AIVerdict(
     result="needs_review", explanation="We couldn't check this answer right now."
 )
 
+def ask_gemini(prompt: str, schema: type[BaseModel], timeout_ms: int = 15_000) -> str:
+    with genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(timeout=timeout_ms),
+    ) as client:
+        response = client.models.generate_content(
+            model=settings.gemini_model,
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json",
+                "response_json_schema": schema.model_json_schema(),
+            },
+        )
+    return response.text
 
 class GeminiEvaluator:
     def evaluate(self, target: str, answer: str) -> AIVerdict:
         if not settings.gemini_api_key:
             return FALLBACK
         try:
-            with genai.Client(
-                api_key=settings.gemini_api_key,
-                http_options=types.HttpOptions(timeout=15_000),
-            ) as client:
-                response = client.models.generate_content(
-                    model=settings.gemini_model,
-                    contents=PROMPT.format(target=target, answer=answer),
-                    config={
-                        "response_mime_type": "application/json",
-                        "response_json_schema": AIVerdict.model_json_schema(),
-                    },
-                )
-            return AIVerdict.model_validate_json(response.text)
+            prompt = PROMPT.format(target=target, answer=answer)
+            return AIVerdict.model_validate_json(ask_gemini(prompt, AIVerdict))
         except Exception:
             logger.exception("Gemini check failed")
             return FALLBACK
