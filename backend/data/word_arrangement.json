@@ -1,0 +1,12 @@
+[
+  {"difficulty": "easy", "answers": ["She goes to school every day.", "Every day she goes to school."], "explanation": "With he, she or it, the present simple verb takes -s or -es."},
+  {"difficulty": "easy", "answers": ["He does not like cold coffee."], "explanation": "Use 'does not' plus the base verb with he, she or it."},
+  {"difficulty": "easy", "answers": ["The book is on the table."], "explanation": "The usual order is subject, verb, then place."},
+  {"difficulty": "easy", "answers": ["They are playing football now.", "They are now playing football.", "Now they are playing football."], "explanation": "Use am, is or are plus verb-ing for actions happening now."},
+  {"difficulty": "medium", "answers": ["I visited my grandmother yesterday.", "Yesterday I visited my grandmother."], "explanation": "Use the past simple for finished actions."},
+  {"difficulty": "medium", "answers": ["She is taller than her brother."], "explanation": "Use a comparative adjective followed by 'than'."},
+  {"difficulty": "medium", "answers": ["Can you open the window, please?", "Can you please open the window?"], "explanation": "In questions, 'can' comes before the subject."},
+  {"difficulty": "medium", "answers": ["We have lived here for five years.", "For five years we have lived here."], "explanation": "Use the present perfect for something that started in the past and continues."},
+  {"difficulty": "hard", "answers": ["If it rains, we will stay at home.", "We will stay at home if it rains."], "explanation": "In the first conditional, use the present after 'if' and 'will' in the result."},
+  {"difficulty": "hard", "answers": ["The letter was written by my father."], "explanation": "The passive uses a form of 'be' plus the past participle."}
+]
