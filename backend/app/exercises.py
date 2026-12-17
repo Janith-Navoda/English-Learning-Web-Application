@@ -1,18 +1,24 @@
 import random
+from collections.abc import Callable
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.ai import AnswerEvaluator, get_evaluator
+from app.config import settings
 from app.database import get_session
-from app.evaluation import is_accepted
+from app.evaluation import is_accepted, same_words
+from app.generator import Difficulty, refill
 from app.models import Exercise
 from app.schemas import AnswerIn, CheckResult, ExerciseOut
 
-from app.ai import AnswerEvaluator, get_evaluator
-from app.evaluation import is_accepted, same_words
-
 router = APIRouter(prefix="/exercises", tags=["exercises"])
+
+
+def get_refiller() -> Callable[..., None]:
+    return refill
 
 
 def primary_answer(exercise: Exercise) -> str:
@@ -27,17 +33,50 @@ def shuffled_words(sentence: str) -> list[str]:
     return words
 
 
+def pick_exercise(
+    session: Session, difficulty: str | None, seen: list[int]
+) -> Exercise | None:
+    base = select(Exercise).where(Exercise.type == "word_arrangement")
+    if difficulty:
+        base = base.where(Exercise.difficulty == difficulty)
+
+    unseen = base.where(Exercise.id.not_in(seen)) if seen else base
+    exercise = session.scalar(unseen.order_by(func.random()).limit(1))
+    if exercise or not seen:
+        return exercise
+
+    # Everything has been seen: reuse the one seen longest ago.
+    existing = set(session.scalars(base.with_only_columns(Exercise.id)))
+    oldest = next((item for item in seen if item in existing), None)
+    return session.get(Exercise, oldest) if oldest else None
+
+
+def needs_refill(session: Session, difficulty: str, seen: list[int]) -> bool:
+    pool = (
+        select(func.count())
+        .select_from(Exercise)
+        .where(Exercise.type == "word_arrangement", Exercise.difficulty == difficulty)
+    )
+    total = session.scalar(pool)
+    unseen = session.scalar(pool.where(Exercise.id.not_in(seen)))
+    return unseen < settings.refill_threshold and total < settings.max_per_difficulty
+
+
 @router.get("/word-arrangement/random", response_model=ExerciseOut)
 def random_exercise(
-    exclude_id: int | None = None, session: Session = Depends(get_session)
+    background_tasks: BackgroundTasks,
+    seen: Annotated[list[int] | None, Query(max_length=300)] = None,
+    difficulty: Difficulty | None = None,
+    session: Session = Depends(get_session),
+    refiller: Callable[..., None] = Depends(get_refiller),
 ) -> ExerciseOut:
-    query = select(Exercise).where(Exercise.type == "word_arrangement")
-    if exclude_id is not None:
-        query = query.where(Exercise.id != exclude_id)
-
-    exercise = session.scalar(query.order_by(func.random()).limit(1))
+    seen = seen or []
+    exercise = pick_exercise(session, difficulty, seen)
     if exercise is None:
         raise HTTPException(404, "No exercises found")
+
+    if needs_refill(session, exercise.difficulty, [*seen, exercise.id]):
+        background_tasks.add_task(refiller, exercise.difficulty)
 
     return ExerciseOut(
         id=exercise.id,

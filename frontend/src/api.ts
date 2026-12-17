@@ -12,9 +12,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json()
 }
 
-export function getExercise(excludeId?: number) {
-  const query = excludeId ? `?exclude_id=${excludeId}` : ''
-  return request<Exercise>(`/exercises/word-arrangement/random${query}`)
+export function getExercise(seen: number[]) {
+  const params = new URLSearchParams()
+  seen.forEach((id) => params.append('seen', String(id)))
+  return request<Exercise>(`/exercises/word-arrangement/random?${params}`)
 }
 
 export function checkAnswer(id: number, answer: string) {

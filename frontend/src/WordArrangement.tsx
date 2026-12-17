@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { checkAnswer, getExercise, type Exercise } from './api'
+import { getSeen, markSeen } from './seen'
 
 const tile = 'rounded-lg border px-3 py-2 disabled:opacity-60'
 const button = 'rounded-lg bg-blue-700 px-4 py-2 text-white disabled:opacity-40'
@@ -13,10 +14,10 @@ const messages = {
 }
 
 export default function WordArrangement() {
-  const [previousId, setPreviousId] = useState<number>()
+  const [round, setRound] = useState(0)
   const { data, isPending, isError } = useQuery({
-    queryKey: ['exercise', previousId],
-    queryFn: () => getExercise(previousId),
+    queryKey: ['exercise', round],
+    queryFn: () => getExercise(getSeen()),
     staleTime: Infinity,
     gcTime: 0,
   })
@@ -24,13 +25,14 @@ export default function WordArrangement() {
   if (isPending) return <p>Loading...</p>
   if (isError) return <p>Could not load an exercise. Is the backend running?</p>
 
-  return <Question key={data.id} exercise={data} onNext={() => setPreviousId(data.id)} />
+  return <Question key={round} exercise={data} onNext={() => setRound(round + 1)} />
 }
 
 function Question({ exercise, onNext }: { exercise: Exercise; onNext: () => void }) {
   const [selected, setSelected] = useState<number[]>([])
   const check = useMutation({
     mutationFn: (answer: string) => checkAnswer(exercise.id, answer),
+    onSuccess: () => markSeen(exercise.id),
   })
   const locked = check.isPending || check.isSuccess
 

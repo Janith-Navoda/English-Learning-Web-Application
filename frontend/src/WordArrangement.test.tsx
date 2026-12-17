@@ -28,4 +28,5 @@ test('arranges words and shows feedback', async () => {
 
   expect(await screen.findByText('Correct!')).toBeDefined()
   expect(fetchMock.mock.calls[1][1].body).toBe('{"answer":"She goes home"}')
+  expect(localStorage.getItem('seenExercises')).toBe('[1]')
 })

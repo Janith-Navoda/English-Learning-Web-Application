@@ -11,7 +11,18 @@ from app.evaluation import normalize
 from app.models import AcceptedAnswer, Exercise
 from app.schemas import GeneratedBatch, GeneratedExercise
 
+import logging
+import threading
+import time
+
+from app.config import settings
+
 Difficulty = Literal["easy", "medium", "hard"]
+
+logger = logging.getLogger(__name__)
+COOLDOWN_SECONDS = 300
+_lock = threading.Lock()
+_last_attempt: dict[str, float] = {}
 
 GRAMMAR = {
     "easy": "present or past simple",
@@ -79,6 +90,24 @@ def save_exercises(
     session.commit()
     return added
 
+def refill(difficulty: Difficulty) -> None:
+    last = _last_attempt.get(difficulty)
+    if last is not None and time.monotonic() - last < COOLDOWN_SECONDS:
+        return
+    if not settings.gemini_api_key or not _lock.acquire(blocking=False):
+        return
+
+    try:
+        _last_attempt[difficulty] = time.monotonic()
+        with Session(engine) as session:
+            avoid = primary_sentences(session)[-50:]
+            items = generate(difficulty, settings.refill_batch_size, avoid)
+            approved, _ = filter_items(items, difficulty)
+            save_exercises(session, difficulty, approved)
+    except Exception:
+        logger.exception("Refill failed")
+    finally:
+        _lock.release()
 
 def main() -> None:
     parser = argparse.ArgumentParser()

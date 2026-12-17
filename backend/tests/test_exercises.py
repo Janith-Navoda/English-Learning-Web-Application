@@ -4,11 +4,25 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.ai import AIVerdict, get_evaluator
+from app.config import settings
 from app.database import Base, get_session
+from app.exercises import get_refiller
 from app.main import app
 from app.models import AcceptedAnswer, Exercise
 
-from app.ai import AIVerdict, get_evaluator
+
+def make_exercise(exercise_id: int, *answers: str) -> Exercise:
+    return Exercise(
+        id=exercise_id,
+        type="word_arrangement",
+        difficulty="easy",
+        explanation="Present simple.",
+        answers=[
+            AcceptedAnswer(text=text, is_primary=index == 0)
+            for index, text in enumerate(answers)
+        ],
+    )
 
 
 @pytest.fixture
@@ -21,17 +35,13 @@ def client():
     Base.metadata.create_all(engine)
 
     with Session(engine) as session:
-        session.add(
-            Exercise(
-                id=1,
-                type="word_arrangement",
-                difficulty="easy",
-                explanation="Present simple.",
-                answers=[
-                    AcceptedAnswer(text="She goes to school every day.", is_primary=True),
-                    AcceptedAnswer(text="Every day she goes to school."),
-                ],
-            )
+        session.add_all(
+            [
+                make_exercise(
+                    1, "She goes to school every day.", "Every day she goes to school."
+                ),
+                make_exercise(2, "He drinks hot tea every morning."),
+            ]
         )
         session.commit()
 
@@ -39,8 +49,13 @@ def client():
         with Session(engine) as session:
             yield session
 
+    refills: list[str] = []
     app.dependency_overrides[get_session] = override_session
-    yield TestClient(app)
+    app.dependency_overrides[get_refiller] = lambda: refills.append
+
+    test_client = TestClient(app)
+    test_client.refills = refills
+    yield test_client
     app.dependency_overrides.clear()
 
 
@@ -48,7 +63,33 @@ def test_exercise_hides_answers(client):
     data = client.get("/exercises/word-arrangement/random").json()
 
     assert set(data) == {"id", "difficulty", "words"}
-    assert len(data["words"]) == 6 
+    assert len(data["words"]) == 6
+
+
+def test_serves_unseen_first(client):
+    response = client.get("/exercises/word-arrangement/random", params={"seen": [1]})
+
+    assert response.json()["id"] == 2
+
+
+def test_reuses_oldest_when_all_seen(client):
+    response = client.get("/exercises/word-arrangement/random", params={"seen": [2, 1]})
+
+    assert response.json()["id"] == 2
+
+
+def test_refill_when_few_unseen(client):
+    client.get("/exercises/word-arrangement/random")
+
+    assert client.refills == ["easy"]
+
+
+def test_no_refill_at_maximum(client, monkeypatch):
+    monkeypatch.setattr(settings, "max_per_difficulty", 2)
+
+    client.get("/exercises/word-arrangement/random")
+
+    assert client.refills == []
 
 
 @pytest.mark.parametrize(

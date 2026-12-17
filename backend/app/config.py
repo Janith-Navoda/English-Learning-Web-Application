@@ -7,6 +7,10 @@ class Settings(BaseSettings):
     database_url: str
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
+    
+    refill_threshold: int = 5
+    refill_batch_size: int = 10
+    max_per_difficulty: int = 200
 
 
 settings = Settings()
