@@ -61,3 +61,15 @@ class FillBlankItem(BaseModel):
             if len(self.options) < 2 or len(correct) != 1:
                 raise ValueError("options need exactly one correct choice")
         return self
+
+
+class RawFillBlank(BaseModel):
+    prompt: str
+    options: list[str] | None
+    answers: list[str]
+    explanation: str
+    tense: str
+
+
+class RawFillBlankBatch(BaseModel):
+    exercises: list[RawFillBlank]

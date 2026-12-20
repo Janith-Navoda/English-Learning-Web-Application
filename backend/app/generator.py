@@ -1,21 +1,25 @@
 import argparse
+import logging
+import threading
+import time
 from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai import ask_gemini
-from app.checks import WORD_RANGES, filter_items
+from app.checks import FILL_WORD_RANGES, WORD_RANGES, filter_blank_items, filter_items
+from app.config import settings
 from app.database import engine
 from app.evaluation import normalize
 from app.models import AcceptedAnswer, Exercise
-from app.schemas import GeneratedBatch, GeneratedExercise
-
-import logging
-import threading
-import time
-
-from app.config import settings
+from app.schemas import (
+    FillBlankItem,
+    GeneratedBatch,
+    GeneratedExercise,
+    RawFillBlank,
+    RawFillBlankBatch,
+)
 
 Difficulty = Literal["easy", "medium", "hard"]
 
@@ -39,6 +43,19 @@ Rules:
 - explanation: one short, simple grammar rule.
 - tense: the name of the tense or structure.
 - word_order: the pattern, for example "Subject + verb + object + time".
+- Count the words: every first answer must have exactly the stated number of words.
+- Do not repeat any of these sentences: {avoid}"""
+
+BLANK_PROMPT = """Create {count} fill in the blank exercises for English learners.
+Difficulty: {difficulty} (sentences of {low} to {high} words, counting the blank; {grammar}).
+
+Rules:
+- prompt: one natural, everyday sentence with exactly one blank written as ___ . No sensitive topics.
+- Test one clear grammar point. Prefer verb forms, auxiliaries, articles, prepositions and comparatives, where only one word is correct.
+- Make about half of the exercises multiple choice: exactly 4 options, one correct, and three plausible but clearly wrong distractors. For the others, set options to null (the learner types the word).
+- answers: every acceptable word for the blank, the most natural first. For multiple choice, only one option may match an answer.
+- explanation: one short, simple grammar rule.
+- tense: the name of the grammar point, for example "Present perfect" or "Articles".
 - Do not repeat any of these sentences: {avoid}"""
 
 
@@ -55,9 +72,38 @@ def generate(difficulty: Difficulty, count: int, avoid: list[str]) -> list[Gener
     ).exercises
 
 
+def generate_blanks(difficulty: Difficulty, count: int, avoid: list[str]) -> list[RawFillBlank]:
+    low, high = FILL_WORD_RANGES[difficulty]
+    prompt = BLANK_PROMPT.format(
+        count=count,
+        difficulty=difficulty,
+        low=low,
+        high=high,
+        grammar=GRAMMAR[difficulty],
+        avoid=avoid,
+    )
+    return RawFillBlankBatch.model_validate_json(
+        ask_gemini(prompt, RawFillBlankBatch, 60_000)
+    ).exercises
+
+
 def primary_sentences(session: Session) -> list[str]:
     return list(
-        session.scalars(select(AcceptedAnswer.text).where(AcceptedAnswer.is_primary))
+        session.scalars(
+            select(AcceptedAnswer.text)
+            .join(Exercise)
+            .where(AcceptedAnswer.is_primary, Exercise.type == "word_arrangement")
+        )
+    )
+
+
+def existing_prompts(session: Session) -> list[str]:
+    return list(
+        session.scalars(
+            select(Exercise.prompt)
+            .where(Exercise.type == "fill_blank")
+            .order_by(Exercise.id)
+        )
     )
 
 
@@ -90,6 +136,38 @@ def save_exercises(
     session.commit()
     return added
 
+
+def save_blank_exercises(
+    session: Session, difficulty: Difficulty, items: list[FillBlankItem]
+) -> int:
+    seen = {normalize(prompt) for prompt in existing_prompts(session)}
+    added = 0
+
+    for item in items:
+        key = normalize(item.prompt)
+        if key in seen:
+            continue
+        seen.add(key)
+        session.add(
+            Exercise(
+                type="fill_blank",
+                difficulty=difficulty,
+                prompt=item.prompt,
+                options=item.options,
+                explanation=item.explanation,
+                tense=item.tense,
+                answers=[
+                    AcceptedAnswer(text=text, is_primary=index == 0)
+                    for index, text in enumerate(item.answers)
+                ],
+            )
+        )
+        added += 1
+
+    session.commit()
+    return added
+
+
 def refill(difficulty: Difficulty) -> None:
     last = _last_attempt.get(difficulty)
     if last is not None and time.monotonic() - last < COOLDOWN_SECONDS:
@@ -109,17 +187,29 @@ def refill(difficulty: Difficulty) -> None:
     finally:
         _lock.release()
 
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("difficulty", choices=list(GRAMMAR))
     parser.add_argument("count", type=int, nargs="?", default=10)
+    parser.add_argument(
+        "--activity",
+        choices=["word-arrangement", "fill-blank"],
+        default="word-arrangement",
+    )
     args = parser.parse_args()
 
     with Session(engine) as session:
-        avoid = primary_sentences(session)[-50:]
-        items = generate(args.difficulty, args.count, avoid)
-        approved, rejected = filter_items(items, args.difficulty)
-        added = save_exercises(session, args.difficulty, approved)
+        if args.activity == "fill-blank":
+            avoid = existing_prompts(session)[-50:]
+            items = generate_blanks(args.difficulty, args.count, avoid)
+            approved, rejected = filter_blank_items(items, args.difficulty)
+            added = save_blank_exercises(session, args.difficulty, approved)
+        else:
+            avoid = primary_sentences(session)[-50:]
+            items = generate(args.difficulty, args.count, avoid)
+            approved, rejected = filter_items(items, args.difficulty)
+            added = save_exercises(session, args.difficulty, approved)
 
     print(f"Generated {len(items)}, approved {len(approved)}, saved {added}.")
     for line in rejected:
