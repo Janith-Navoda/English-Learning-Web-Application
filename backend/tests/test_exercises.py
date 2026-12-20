@@ -27,6 +27,24 @@ def make_exercise(exercise_id: int, *answers: str) -> Exercise:
     )
 
 
+def make_blank(
+    exercise_id: int, prompt: str, answers: list[str], options: list[str] | None = None
+) -> Exercise:
+    return Exercise(
+        id=exercise_id,
+        type="fill_blank",
+        difficulty="easy",
+        explanation="A rule.",
+        tense="Present simple",
+        prompt=prompt,
+        options=options,
+        answers=[
+            AcceptedAnswer(text=text, is_primary=index == 0)
+            for index, text in enumerate(answers)
+        ],
+    )
+
+
 @pytest.fixture
 def client():
     engine = create_engine(
@@ -43,6 +61,11 @@ def client():
                     1, "She goes to school every day.", "Every day she goes to school."
                 ),
                 make_exercise(2, "He drinks hot tea every morning."),
+                                make_blank(
+                    3, "She ___ to school every day.", ["goes"],
+                    ["go", "goes", "going", "gone"],
+                ),
+                make_blank(4, "The letter was written ___ my father.", ["by"]),
             ]
         )
         session.commit()
@@ -64,7 +87,7 @@ def client():
 def test_exercise_hides_answers(client):
     data = client.get("/exercises/word-arrangement/random").json()
 
-    assert set(data) == {"id", "difficulty", "words"}
+    assert set(data) == {"id", "type", "difficulty", "words"}
     assert len(data["words"]) == 6
 
 
@@ -151,3 +174,73 @@ def test_reported_exercise_is_hidden(client):
 
 def test_report_unknown_exercise(client):
     assert client.post("/exercises/99/report").status_code == 404
+
+def test_fill_blank_choice_hides_answer(client):
+    data = client.get("/exercises/fill-blank/random", params={"seen": [4]}).json()
+
+    assert data["id"] == 3
+    assert data["prompt"] == "She ___ to school every day."
+    assert sorted(data["options"]) == ["go", "goes", "going", "gone"]
+    assert "answers" not in data
+
+
+def test_fill_blank_typing_has_no_options(client):
+    data = client.get("/exercises/fill-blank/random", params={"seen": [3]}).json()
+
+    assert data["id"] == 4
+    assert "options" not in data
+
+
+@pytest.mark.parametrize("answer, expected", [("goes", "correct"), ("go", "incorrect")])
+def test_fill_blank_choice_check(client, answer, expected):
+    data = client.post("/exercises/3/check", json={"answer": answer}).json()
+
+    assert data["result"] == expected
+    if expected == "incorrect":
+        assert data["correct_answer"] == "goes"
+        assert data["mistake"]
+
+
+def test_fill_blank_typing_listed_answer(client):
+    data = client.post("/exercises/4/check", json={"answer": " By "}).json()
+
+    assert data["result"] == "correct"
+    assert data["tense"] == "Present simple"
+    assert data["word_order"] is None
+
+
+def test_fill_blank_typing_long_answer_is_rejected(client):
+    data = client.post(
+        "/exercises/4/check", json={"answer": "by the people of town"}
+    ).json()
+
+    assert data["result"] == "incorrect"
+    assert data["mistake"] == "Type only the missing word."
+
+
+def test_fill_blank_typing_unlisted_word_goes_to_ai(client):
+    class FakeEvaluator:
+        def evaluate_blank(self, sentence, expected, answer):
+            return AIVerdict(result="needs_review", explanation="Fake.")
+
+    app.dependency_overrides[get_evaluator] = FakeEvaluator
+
+    data = client.post("/exercises/4/check", json={"answer": "from"}).json()
+
+    assert data["result"] == "needs_review"
+    assert data["mistake"] == "Fake."
+
+
+def test_activities_stay_separate(client):
+    for _ in range(5):
+        assert client.get("/exercises/word-arrangement/random").json()["id"] in (1, 2)
+
+
+def test_fill_blank_does_not_refill_yet(client):
+    client.get("/exercises/fill-blank/random")
+
+    assert client.refills == []
+
+
+def test_unknown_activity(client):
+    assert client.get("/exercises/unknown/random").status_code == 422

@@ -11,8 +11,11 @@ from app.evaluation import normalize
 
 class ExerciseOut(BaseModel):
     id: int
+    type: str
     difficulty: str
-    words: list[str]
+    words: list[str] | None = None
+    prompt: str | None = None
+    options: list[str] | None = None
 
 
 class AnswerIn(BaseModel):
