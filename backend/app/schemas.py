@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from typing import Literal, Self
 
@@ -73,3 +73,24 @@ class RawFillBlank(BaseModel):
 
 class RawFillBlankBatch(BaseModel):
     exercises: list[RawFillBlank]
+
+class ScenarioOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    slug: str
+    title: str
+    description: str
+
+
+class TurnOut(BaseModel):
+    position: int
+    partner_line: str
+    exercise: ExerciseOut
+
+
+class ConversationOut(BaseModel):
+    id: int
+    title: str
+    difficulty: str
+    turns: list[TurnOut]

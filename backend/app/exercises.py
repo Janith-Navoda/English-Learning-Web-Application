@@ -14,6 +14,8 @@ from app.generator import Difficulty, refill
 from app.models import Exercise, ExerciseReport, Turn
 from app.schemas import AnswerIn, CheckResult, ExerciseOut
 
+from app.selection import pick_unseen
+
 router = APIRouter(prefix="/exercises", tags=["exercises"])
 
 Activity = Literal["word-arrangement", "fill-blank"]
@@ -53,15 +55,7 @@ def pick_exercise(
     if difficulty:
         base = base.where(Exercise.difficulty == difficulty)
 
-    unseen = base.where(Exercise.id.not_in(seen)) if seen else base
-    exercise = session.scalar(unseen.order_by(func.random()).limit(1))
-    if exercise or not seen:
-        return exercise
-
-    # Everything has been seen: reuse the one seen longest ago.
-    existing = set(session.scalars(base.with_only_columns(Exercise.id)))
-    oldest = next((item for item in seen if item in existing), None)
-    return session.get(Exercise, oldest) if oldest else None
+    return pick_unseen(session, base, Exercise, seen)
 
 
 def needs_refill(
@@ -80,11 +74,23 @@ def needs_refill(
     unseen = session.scalar(pool.where(Exercise.id.not_in(seen)))
     return unseen < settings.refill_threshold and total < settings.max_per_difficulty
 
+def to_exercise_out(exercise: Exercise) -> ExerciseOut:
+    details = {"id": exercise.id, "type": exercise.type, "difficulty": exercise.difficulty}
+
+    if exercise.type == "fill_blank":
+        options = exercise.options
+        return ExerciseOut(
+            **details,
+            prompt=exercise.prompt,
+            options=random.sample(options, len(options)) if options else None,
+        )
+
+    return ExerciseOut(**details, words=shuffled_words(primary_answer(exercise)))
+
 
 @router.get(
     "/{activity}/random", response_model=ExerciseOut, response_model_exclude_none=True
 )
-
 def random_exercise(
     activity: Activity,
     background_tasks: BackgroundTasks,
@@ -102,17 +108,7 @@ def random_exercise(
     if needs_refill(session, exercise_type, exercise.difficulty, [*seen, exercise.id]):
         background_tasks.add_task(refiller, exercise_type, exercise.difficulty)
 
-    details = {"id": exercise.id, "type": exercise_type, "difficulty": exercise.difficulty}
-
-    if exercise_type == "fill_blank":
-        options = exercise.options
-        return ExerciseOut(
-            **details,
-            prompt=exercise.prompt,
-            options=random.sample(options, len(options)) if options else None,
-        )
-
-    return ExerciseOut(**details, words=shuffled_words(primary_answer(exercise)))
+    return to_exercise_out(exercise)
 
 
 def build_result(

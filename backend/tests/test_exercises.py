@@ -281,3 +281,40 @@ def test_unknown_activity(client):
 def test_scenario_exercises_stay_out_of_practice(client):
     for _ in range(20):
         assert client.get("/exercises/word-arrangement/random").json()["id"] in (1, 2)
+
+
+def test_list_scenarios(client):
+    assert client.get("/scenarios").json() == [
+        {"id": 1, "slug": "restaurant", "title": "Restaurant", "description": "Order food."}
+    ]
+
+
+def test_conversation_has_turns_without_answers(client):
+    data = client.get("/scenarios/restaurant/conversation").json()
+
+    assert data["title"] == "Booking a table"
+    assert len(data["turns"]) == 1
+    turn = data["turns"][0]
+    assert turn["partner_line"] == "How can I help?"
+    assert set(turn["exercise"]) == {"id", "type", "difficulty", "words"}
+    assert sorted(turn["exercise"]["words"]) == sorted(
+        ["I", "would", "like", "a", "table", "for", "two"]
+    )
+
+
+def test_unknown_scenario(client):
+    assert client.get("/scenarios/unknown/conversation").status_code == 404
+
+
+def test_conversation_is_reused_when_all_seen(client):
+    data = client.get("/scenarios/restaurant/conversation", params={"seen": [1]}).json()
+
+    assert data["id"] == 1
+
+
+def test_conversation_answers_use_the_normal_check(client):
+    data = client.post(
+        "/exercises/5/check", json={"answer": "I would like a table for two"}
+    ).json()
+
+    assert data["result"] == "correct"
