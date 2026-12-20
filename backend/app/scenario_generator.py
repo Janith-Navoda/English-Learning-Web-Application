@@ -14,7 +14,17 @@ from app.generator import GRAMMAR, Difficulty
 from app.models import AcceptedAnswer, Conversation, Exercise, Scenario, Turn
 from app.schemas import FillBlankItem, GeneratedExercise
 
+import logging
+import threading
+import time
+
+from app.config import settings
+
 MIN_TURNS, MAX_TURNS = 10, 20
+logger = logging.getLogger(__name__)
+COOLDOWN_SECONDS = 600
+_lock = threading.Lock()
+_last_attempt: dict[tuple[int, str], float] = {}
 
 PROMPT = """Create one conversation for an English learning app.
 Scenario: {title} ({description})
@@ -210,6 +220,30 @@ def create_conversations(
 
     return saved, rejected
 
+def refill_conversations(scenario_id: int, difficulty: Difficulty) -> None:
+    key = (scenario_id, difficulty)
+    last = _last_attempt.get(key)
+    if last is not None and time.monotonic() - last < COOLDOWN_SECONDS:
+        return
+    if not settings.gemini_api_key or not _lock.acquire(blocking=False):
+        return
+
+    try:
+        _last_attempt[key] = time.monotonic()
+        with Session(engine) as session:
+            scenario = session.get(Scenario, scenario_id)
+            if scenario is not None:
+                create_conversations(
+                    session,
+                    scenario,
+                    difficulty,
+                    settings.conversation_batch_size,
+                    settings.conversation_turns,
+                )
+    except Exception:
+        logger.exception("Conversation refill failed")
+    finally:
+        _lock.release()
 
 def main() -> None:
     parser = argparse.ArgumentParser()

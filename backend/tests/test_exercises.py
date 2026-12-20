@@ -11,6 +11,8 @@ from app.exercises import get_refiller
 from app.main import app
 from app.models import AcceptedAnswer, Exercise, Conversation, Scenario, Turn
 
+from app.scenarios import get_conversation_refiller
+
 
 def make_exercise(exercise_id: int, *answers: str) -> Exercise:
     return Exercise(
@@ -94,12 +96,17 @@ def client():
             yield session
 
     refills: list[str] = []
+    conversation_refills: list[tuple] = []
     app.dependency_overrides[get_session] = override_session
     app.dependency_overrides[get_refiller] = lambda: (lambda *args: refills.append(args))
     app.dependency_overrides[get_evaluator] = OfflineEvaluator
+    app.dependency_overrides[get_conversation_refiller] = lambda: (
+        lambda *args: conversation_refills.append(args)
+    )
 
     test_client = TestClient(app)
     test_client.refills = refills
+    test_client.conversation_refills = conversation_refills
     yield test_client
     app.dependency_overrides.clear()
 
@@ -318,3 +325,16 @@ def test_conversation_answers_use_the_normal_check(client):
     ).json()
 
     assert data["result"] == "correct"
+
+def test_conversation_refill_when_few_unseen(client):
+    client.get("/scenarios/restaurant/conversation")
+
+    assert client.conversation_refills == [(1, "easy")]
+
+
+def test_no_conversation_refill_at_maximum(client, monkeypatch):
+    monkeypatch.setattr(settings, "max_conversations", 1)
+
+    client.get("/scenarios/restaurant/conversation")
+
+    assert client.conversation_refills == []

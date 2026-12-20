@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     refill_batch_size: int = 10
     max_per_difficulty: int = 200
     report_limit: int = 3
+    conversation_refill_threshold: int = 2
+    conversation_batch_size: int = 3
+    max_conversations: int = 20
+    conversation_turns: int = 12
 
 
 settings = Settings()
