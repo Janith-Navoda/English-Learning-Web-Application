@@ -11,7 +11,7 @@ from app.config import settings
 from app.database import get_session
 from app.evaluation import is_accepted, normalize, same_words
 from app.generator import Difficulty, refill
-from app.models import Exercise, ExerciseReport
+from app.models import Exercise, ExerciseReport, Turn
 from app.schemas import AnswerIn, CheckResult, ExerciseOut
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
@@ -46,7 +46,9 @@ def pick_exercise(
         .having(func.count() >= settings.report_limit)
     )
     base = select(Exercise).where(
-        Exercise.type == exercise_type, Exercise.id.not_in(hidden)
+        Exercise.type == exercise_type,
+        Exercise.id.not_in(hidden),
+        Exercise.id.not_in(select(Turn.exercise_id)),
     )
     if difficulty:
         base = base.where(Exercise.difficulty == difficulty)
@@ -68,7 +70,11 @@ def needs_refill(
     pool = (
         select(func.count())
         .select_from(Exercise)
-        .where(Exercise.type == exercise_type, Exercise.difficulty == difficulty)
+        .where(
+            Exercise.type == exercise_type,
+            Exercise.difficulty == difficulty,
+            Exercise.id.not_in(select(Turn.exercise_id)),
+        )
     )
     total = session.scalar(pool)
     unseen = session.scalar(pool.where(Exercise.id.not_in(seen)))

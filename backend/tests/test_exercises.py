@@ -9,7 +9,7 @@ from app.config import settings
 from app.database import Base, get_session
 from app.exercises import get_refiller
 from app.main import app
-from app.models import AcceptedAnswer, Exercise
+from app.models import AcceptedAnswer, Exercise, Conversation, Scenario, Turn
 
 
 def make_exercise(exercise_id: int, *answers: str) -> Exercise:
@@ -74,6 +74,17 @@ def client():
                     ["go", "goes", "going", "gone"],
                 ),
                 make_blank(4, "The letter was written ___ my father.", ["by"]),
+                make_exercise(5, "I would like a table for two."),
+                Scenario(id=1, slug="restaurant", title="Restaurant", description="Order food."),
+                Conversation(
+                    id=1,
+                    scenario_id=1,
+                    difficulty="easy",
+                    title="Booking a table",
+                    turns=[
+                        Turn(position=1, partner_line="How can I help?", exercise_id=5)
+                    ],
+                ),
             ]
         )
         session.commit()
@@ -266,3 +277,7 @@ def test_wrong_choice_uses_ai_explanation(client):
 
 def test_unknown_activity(client):
     assert client.get("/exercises/unknown/random").status_code == 422
+
+def test_scenario_exercises_stay_out_of_practice(client):
+    for _ in range(20):
+        assert client.get("/exercises/word-arrangement/random").json()["id"] in (1, 2)

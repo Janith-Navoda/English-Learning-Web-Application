@@ -1,0 +1,5 @@
+[
+  {"slug": "phone-call", "title": "Phone call", "description": "Make and answer everyday calls: booking, enquiries and appointments."},
+  {"slug": "travel", "title": "Travel", "description": "Handle airports, hotels and asking for directions on a trip."},
+  {"slug": "job-interview", "title": "Job interview", "description": "Practise answering common interview questions."}
+]

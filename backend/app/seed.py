@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import engine
-from app.models import AcceptedAnswer, Exercise
+from app.models import AcceptedAnswer, Exercise, Scenario
 from app.schemas import FillBlankItem
 
 DATA_DIR = Path(__file__).parent.parent / "data"
@@ -86,12 +86,33 @@ def seed_fill_blank(session: Session) -> tuple[int, int]:
         exercise.tense = item.tense
     return added, updated
 
+class SeedScenario(BaseModel):
+    slug: str
+    title: str
+    description: str
+
+
+def seed_scenarios(session: Session) -> tuple[int, int]:
+    added = updated = 0
+    for item in load("scenarios.json", SeedScenario):
+        scenario = session.scalar(select(Scenario).where(Scenario.slug == item.slug))
+        if scenario is None:
+            scenario = Scenario(slug=item.slug)
+            session.add(scenario)
+            added += 1
+        else:
+            updated += 1
+
+        scenario.title = item.title
+        scenario.description = item.description
+    return added, updated
 
 def seed() -> None:
     with Session(engine) as session, session.begin():
         for label, (added, updated) in [
             ("Word arrangement", seed_word_arrangement(session)),
             ("Fill in the blanks", seed_fill_blank(session)),
+            ("Scenarios", seed_scenarios(session)),
         ]:
             print(f"{label}: added {added}, updated {updated}.")
 
