@@ -1,0 +1,12 @@
+[
+  {"difficulty": "easy", "prompt": "She ___ to school every day.", "options": ["go", "goes", "going", "gone"], "answers": ["goes"], "explanation": "With he, she or it, the present simple verb takes -s or -es.", "tense": "Present simple"},
+  {"difficulty": "easy", "prompt": "They ___ playing football now.", "options": ["is", "am", "are", "be"], "answers": ["are"], "explanation": "Use am, is or are plus verb-ing for actions happening now. 'They' takes 'are'.", "tense": "Present continuous"},
+  {"difficulty": "easy", "prompt": "He ___ not like cold coffee.", "options": null, "answers": ["does"], "explanation": "Use 'does not' plus the base verb with he, she or it.", "tense": "Present simple"},
+  {"difficulty": "easy", "prompt": "I have ___ umbrella in my bag.", "options": ["a", "an", "two", "many"], "answers": ["an"], "explanation": "Use 'an' before a vowel sound, and 'a' before a consonant sound.", "tense": "Articles"},
+  {"difficulty": "medium", "prompt": "I ___ my grandmother yesterday.", "options": ["visit", "visited", "visiting", "will visit"], "answers": ["visited"], "explanation": "Use the past simple for finished actions. 'Yesterday' shows the action is finished.", "tense": "Past simple"},
+  {"difficulty": "medium", "prompt": "You ___ wear a seatbelt in the car.", "options": ["must", "must to", "musts", "musting"], "answers": ["must"], "explanation": "Modal verbs like 'must' are followed by the base verb, without 'to'.", "tense": "Modal verbs"},
+  {"difficulty": "medium", "prompt": "We have lived here ___ five years.", "options": null, "answers": ["for"], "explanation": "Use 'for' with a length of time, and 'since' with a starting point.", "tense": "Present perfect"},
+  {"difficulty": "medium", "prompt": "She is taller ___ her brother.", "options": null, "answers": ["than"], "explanation": "Use a comparative adjective followed by 'than'.", "tense": "Comparatives"},
+  {"difficulty": "hard", "prompt": "If I ___ more time, I would learn French.", "options": ["have", "had", "will have", "would have"], "answers": ["had"], "explanation": "In the second conditional, use the past simple after 'if' and 'would' in the result.", "tense": "Second conditional"},
+  {"difficulty": "hard", "prompt": "The letter was written ___ my father.", "options": null, "answers": ["by"], "explanation": "In the passive, use 'by' to say who did the action.", "tense": "Past simple passive"}
+]

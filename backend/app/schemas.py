@@ -2,6 +2,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from typing import Literal, Self
+
+from pydantic import BaseModel, Field, model_validator
+
+from app.evaluation import normalize
+
 
 class ExerciseOut(BaseModel):
     id: int
@@ -31,3 +37,24 @@ class GeneratedExercise(BaseModel):
 
 class GeneratedBatch(BaseModel):
     exercises: list[GeneratedExercise]
+
+BLANK = "___"
+
+
+class FillBlankItem(BaseModel):
+    prompt: str
+    options: list[str] | None = None
+    answers: list[str] = Field(min_length=1)
+    explanation: str
+    tense: str = Field(max_length=50)
+
+    @model_validator(mode="after")
+    def check_blank_and_options(self) -> Self:
+        if self.prompt.count(BLANK) != 1:
+            raise ValueError("prompt needs exactly one ___")
+        if self.options is not None:
+            accepted = {normalize(answer) for answer in self.answers}
+            correct = [o for o in self.options if normalize(o) in accepted]
+            if len(self.options) < 2 or len(correct) != 1:
+                raise ValueError("options need exactly one correct choice")
+        return self

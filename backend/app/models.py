@@ -2,7 +2,7 @@ from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, String, Text, func, JSON
 
 from app.database import Base
 
@@ -16,6 +16,8 @@ class Exercise(Base):
     explanation: Mapped[str] = mapped_column(Text)
     tense: Mapped[str | None] = mapped_column(String(50))
     word_order: Mapped[str | None] = mapped_column(String(150))
+    prompt: Mapped[str | None] = mapped_column(Text)
+    options: Mapped[list[str] | None] = mapped_column(JSON)
 
     answers: Mapped[list["AcceptedAnswer"]] = relationship(
         back_populates="exercise", cascade="all, delete-orphan"

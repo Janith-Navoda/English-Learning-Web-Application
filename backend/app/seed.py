@@ -8,53 +8,92 @@ from sqlalchemy.orm import Session
 
 from app.database import engine
 from app.models import AcceptedAnswer, Exercise
+from app.schemas import FillBlankItem
 
-DATA_FILE = Path(__file__).parent.parent / "data" / "word_arrangement.json"
+DATA_DIR = Path(__file__).parent.parent / "data"
+Difficulty = Literal["easy", "medium", "hard"]
 
 
-class SeedExercise(BaseModel):
-    difficulty: Literal["easy", "medium", "hard"]
+class SeedWordArrangement(BaseModel):
+    difficulty: Difficulty
     answers: list[str] = Field(min_length=1)
     explanation: str
     tense: str
     word_order: str
 
 
-def seed() -> None:
-    items = TypeAdapter(list[SeedExercise]).validate_python(
-        json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    )
+class SeedFillBlank(FillBlankItem):
+    difficulty: Difficulty
+
+
+def load[T: BaseModel](filename: str, model: type[T]) -> list[T]:
+    text = (DATA_DIR / filename).read_text(encoding="utf-8")
+    return TypeAdapter(list[model]).validate_python(json.loads(text))
+
+
+def new_answers(texts: list[str]) -> list[AcceptedAnswer]:
+    return [
+        AcceptedAnswer(text=text, is_primary=index == 0)
+        for index, text in enumerate(texts)
+    ]
+
+
+def seed_word_arrangement(session: Session) -> tuple[int, int]:
     added = updated = 0
-
-    with Session(engine) as session, session.begin():
-        for item in items:
-            exercise = session.scalar(
-                select(Exercise)
-                .join(Exercise.answers)
-                .where(
-                    AcceptedAnswer.text == item.answers[0],
-                    AcceptedAnswer.is_primary,
-                )
+    for item in load("word_arrangement.json", SeedWordArrangement):
+        exercise = session.scalar(
+            select(Exercise)
+            .join(Exercise.answers)
+            .where(
+                Exercise.type == "word_arrangement",
+                AcceptedAnswer.text == item.answers[0],
+                AcceptedAnswer.is_primary,
             )
-            if exercise is None:
-                exercise = Exercise(
-                    type="word_arrangement",
-                    answers=[
-                        AcceptedAnswer(text=text, is_primary=index == 0)
-                        for index, text in enumerate(item.answers)
-                    ],
-                )
-                session.add(exercise)
-                added += 1
-            else:
-                updated += 1
+        )
+        if exercise is None:
+            exercise = Exercise(type="word_arrangement", answers=new_answers(item.answers))
+            session.add(exercise)
+            added += 1
+        else:
+            updated += 1
 
-            exercise.difficulty = item.difficulty
-            exercise.explanation = item.explanation
-            exercise.tense = item.tense
-            exercise.word_order = item.word_order
+        exercise.difficulty = item.difficulty
+        exercise.explanation = item.explanation
+        exercise.tense = item.tense
+        exercise.word_order = item.word_order
+    return added, updated
 
-    print(f"Added {added}, updated {updated} exercises.")
+
+def seed_fill_blank(session: Session) -> tuple[int, int]:
+    added = updated = 0
+    for item in load("fill_blank.json", SeedFillBlank):
+        exercise = session.scalar(
+            select(Exercise).where(
+                Exercise.type == "fill_blank", Exercise.prompt == item.prompt
+            )
+        )
+        if exercise is None:
+            exercise = Exercise(type="fill_blank", answers=new_answers(item.answers))
+            session.add(exercise)
+            added += 1
+        else:
+            updated += 1
+
+        exercise.difficulty = item.difficulty
+        exercise.prompt = item.prompt
+        exercise.options = item.options
+        exercise.explanation = item.explanation
+        exercise.tense = item.tense
+    return added, updated
+
+
+def seed() -> None:
+    with Session(engine) as session, session.begin():
+        for label, (added, updated) in [
+            ("Word arrangement", seed_word_arrangement(session)),
+            ("Fill in the blanks", seed_fill_blank(session)),
+        ]:
+            print(f"{label}: added {added}, updated {updated}.")
 
 
 if __name__ == "__main__":
