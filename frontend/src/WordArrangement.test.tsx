@@ -40,7 +40,7 @@ test('arranges words and shows feedback', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
   expect(await screen.findByText('Correct!')).toBeDefined()
-  expect(screen.getByText('Tense: Present simple')).toBeDefined()
+  expect(screen.getByText('Grammar: Present simple')).toBeDefined()
   expect(fetchMock.mock.calls[1][1].body).toBe('{"answer":"She goes home"}')
   expect(localStorage.getItem('seenExercises')).toBe('[1]')
 })

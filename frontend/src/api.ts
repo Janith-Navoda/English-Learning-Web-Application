@@ -1,12 +1,21 @@
-export type Exercise = { id: number; difficulty: string; words: string[] }
+export type Activity = 'word-arrangement' | 'fill-blank'
+
+export type Exercise = {
+  id: number
+  type: string
+  difficulty: string
+  words?: string[]
+  prompt?: string
+  options?: string[]
+}
 
 export type CheckResult = {
   result: 'correct' | 'incorrect' | 'changed_meaning' | 'needs_review'
   explanation: string
-  correct_answer: string | null
   tense: string | null
   word_order: string | null
   mistake: string | null
+  correct_answer: string | null
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -15,10 +24,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json()
 }
 
-export function getExercise(seen: number[], difficulty: string) {
+export function getExercise(activity: Activity, seen: number[], difficulty: string) {
   const params = new URLSearchParams({ difficulty })
   seen.forEach((id) => params.append('seen', String(id)))
-  return request<Exercise>(`/exercises/word-arrangement/random?${params}`)
+  return request<Exercise>(`/exercises/${activity}/random?${params}`)
 }
 
 export function checkAnswer(id: number, answer: string) {
@@ -33,4 +42,3 @@ export async function reportExercise(id: number): Promise<void> {
   const response = await fetch(`/api/exercises/${id}/report`, { method: 'POST' })
   if (!response.ok) throw new Error('Request failed')
 }
-
