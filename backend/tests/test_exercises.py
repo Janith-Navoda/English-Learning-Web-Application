@@ -18,6 +18,8 @@ def make_exercise(exercise_id: int, *answers: str) -> Exercise:
         type="word_arrangement",
         difficulty="easy",
         explanation="Present simple.",
+        tense="Present simple",
+        word_order="Subject + verb + place + time",
         answers=[
             AcceptedAnswer(text=text, is_primary=index == 0)
             for index, text in enumerate(answers)
@@ -123,4 +125,17 @@ def test_unlisted_order_goes_to_ai(client):
         "/exercises/1/check", json={"answer": "To school she goes every day"}
     )
 
-    assert response.json()["result"] == "needs_review"
+    data = response.json()
+    assert data["result"] == "needs_review"
+    assert data["mistake"] == "Fake."
+
+
+
+def test_feedback_fields(client):
+    data = client.post(
+        "/exercises/1/check", json={"answer": "She goes to school every day"}
+    ).json()
+
+    assert data["tense"] == "Present simple"
+    assert data["word_order"] == "Subject + verb + place + time"
+    assert data["mistake"] is None

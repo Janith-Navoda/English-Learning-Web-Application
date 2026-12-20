@@ -4,6 +4,9 @@ export type CheckResult = {
   result: 'correct' | 'incorrect' | 'changed_meaning' | 'needs_review'
   explanation: string
   correct_answer: string | null
+  tense: string | null
+  word_order: string | null
+  mistake: string | null
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {

@@ -11,7 +11,14 @@ test('arranges words and shows feedback', async () => {
       Response.json({ id: 1, difficulty: 'easy', words: ['home', 'She', 'goes'] }),
     )
     .mockResolvedValueOnce(
-      Response.json({ result: 'correct', explanation: 'Good.', correct_answer: null }),
+        Response.json({
+        result: 'correct',
+        explanation: 'Good.',
+        tense: 'Present simple',
+        word_order: 'Subject + verb',
+        mistake: null,
+        correct_answer: null,
+      }),
     )
   vi.stubGlobal('fetch', fetchMock)
 
@@ -27,6 +34,7 @@ test('arranges words and shows feedback', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Check' }))
 
   expect(await screen.findByText('Correct!')).toBeDefined()
+  expect(screen.getByText('Tense: Present simple')).toBeDefined()
   expect(fetchMock.mock.calls[1][1].body).toBe('{"answer":"She goes home"}')
   expect(localStorage.getItem('seenExercises')).toBe('[1]')
 })

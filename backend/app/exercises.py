@@ -97,18 +97,23 @@ def check_answer(
         raise HTTPException(404, "Exercise not found")
 
     target = primary_answer(exercise)
-    explanation = exercise.explanation
+    mistake = None
 
     if is_accepted(body.answer, [a.text for a in exercise.answers]):
         result = "correct"
     elif not same_words(body.answer, target):
         result = "incorrect"
+        mistake = "Use every word from the exercise exactly once."
     else:
         verdict = evaluator.evaluate(target, body.answer)
-        result, explanation = verdict.result, verdict.explanation
+        result = verdict.result
+        mistake = None if result == "correct" else verdict.explanation
 
     return CheckResult(
         result=result,
-        explanation=explanation,
+        explanation=exercise.explanation,
+        tense=exercise.tense,
+        word_order=exercise.word_order,
+        mistake=mistake,
         correct_answer=None if result == "correct" else target,
     )

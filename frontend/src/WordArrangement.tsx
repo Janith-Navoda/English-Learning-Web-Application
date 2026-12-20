@@ -69,12 +69,13 @@ function Question({ exercise, onNext }: { exercise: Exercise; onNext: () => void
       </div>
 
       {check.isSuccess ? (
-        <div role="status" className="space-y-2">
-          <p className="font-bold">
-            {messages[check.data.result]}
-          </p>
+          <div role="status" className="space-y-2">
+          <p className="font-bold">{messages[check.data.result]}</p>
+          {check.data.mistake && <p>Your mistake: {check.data.mistake}</p>}
           {check.data.correct_answer && <p>Answer: {check.data.correct_answer}</p>}
-          <p>{check.data.explanation}</p>
+          {check.data.tense && <p>Tense: {check.data.tense}</p>}
+          {check.data.word_order && <p>Word order: {check.data.word_order}</p>}
+          <p>Rule: {check.data.explanation}</p>
           <button className={button} onClick={onNext}>Next</button>
         </div>
       ) : (
