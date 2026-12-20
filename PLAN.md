@@ -10,10 +10,24 @@
 - **Phase 1: Word Arrangement MVP.** Setup, FastAPI, React, database, seed data, API, screen, Gemini answer check.
 - **Phase 2: AI-powered Word Arrangement.** Generator, automatic checks with AI review, unseen questions and refill, grammar feedback, difficulty choice, report button.
 
-## Phase 3: Scenario Practice (next)
-The learner picks a scenario (phone call, travel, job interview) and works through a conversation of 10 to 20 turns. Each turn shows what the other person says, and the learner builds their reply.
+## Phase 3: Fill in the Blanks (next)
+One blank per sentence. Two modes: choose from options, or type the missing word.
 
-Version 1 uses Word Arrangement for every turn. Other exercise types plug in later.
+| Step | Work | Done when |
+|---|---|---|
+| 1 | Database: add the sentence with a blank and the options. Seed 10 hand-written questions. | Migration applied, data visible |
+| 2 | API: serve a question and check the answer. Share the serving code with Word Arrangement. | Tests pass for both activities |
+| 3 | Screen: choose or type, feedback, simple switch between activities | Works on phone and desktop, Vitest passes |
+| 4 | Generator with automatic checks and AI review, including a check that exactly one option is correct | Bad questions are rejected, with tests |
+| 5 | Unseen questions, refill, grammar feedback and report button | Same behaviour as Word Arrangement |
+| 6 | Polish and review | Reviewed end to end |
+
+Notes:
+- Listed answers are checked by code. If a typed word isn't listed, AI decides whether it fits the sentence.
+- Navigation stays simple: a switch between activities, no routing library.
+
+## Phase 4: Scenario Practice
+The learner picks a scenario (phone call, travel, job interview) and works through a conversation of 10 to 20 turns. Each turn shows what the other person says, and the learner answers with a Word Arrangement or Fill in the Blanks exercise.
 
 | Step | Work | Done when |
 |---|---|---|
@@ -33,13 +47,7 @@ Limits (configurable):
 | Conversations per batch | 3 |
 | Maximum stored per scenario | 20 |
 
-Notes:
-- Conversations are generated ahead of time, not while the learner waits.
-- Answer checking and grammar feedback reuse the Word Arrangement code.
-- Seen conversations are tracked in the browser until accounts exist.
-
 ## Later phases
-4. Fill in the Blanks (then added to scenarios)
-5. Sentence Correction (then added to scenarios)
+5. Sentence Correction
 6. Supabase Auth, attempts and progress
 7. Settings and deployment (with rate limiting)
