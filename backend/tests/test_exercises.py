@@ -44,6 +44,14 @@ def make_blank(
         ],
     )
 
+class OfflineEvaluator:
+    """Default for tests, so they never call Gemini."""
+
+    def evaluate(self, target, answer):
+        return AIVerdict(result="needs_review", explanation="Offline.")
+
+    def evaluate_blank(self, sentence, expected, answer):
+        return AIVerdict(result="needs_review", explanation="Offline.")
 
 @pytest.fixture
 def client():
@@ -76,7 +84,8 @@ def client():
 
     refills: list[str] = []
     app.dependency_overrides[get_session] = override_session
-    app.dependency_overrides[get_refiller] = lambda: refills.append
+    app.dependency_overrides[get_refiller] = lambda: (lambda *args: refills.append(args))
+    app.dependency_overrides[get_evaluator] = OfflineEvaluator
 
     test_client = TestClient(app)
     test_client.refills = refills
@@ -106,7 +115,7 @@ def test_reuses_oldest_when_all_seen(client):
 def test_refill_when_few_unseen(client):
     client.get("/exercises/word-arrangement/random")
 
-    assert client.refills == ["easy"]
+    assert client.refills == [("word_arrangement", "easy")]
 
 
 def test_no_refill_at_maximum(client, monkeypatch):
@@ -236,10 +245,23 @@ def test_activities_stay_separate(client):
         assert client.get("/exercises/word-arrangement/random").json()["id"] in (1, 2)
 
 
-def test_fill_blank_does_not_refill_yet(client):
+def test_fill_blank_refills_its_own_pool(client):
     client.get("/exercises/fill-blank/random")
 
-    assert client.refills == []
+    assert client.refills == [("fill_blank", "easy")]
+
+
+def test_wrong_choice_uses_ai_explanation(client):
+    class FakeEvaluator:
+        def evaluate_blank(self, sentence, expected, answer):
+            return AIVerdict(result="incorrect", explanation="Fake reason.")
+
+    app.dependency_overrides[get_evaluator] = FakeEvaluator
+
+    data = client.post("/exercises/3/check", json={"answer": "go"}).json()
+
+    assert data["result"] == "incorrect"
+    assert data["mistake"] == "Fake reason."
 
 
 def test_unknown_activity(client):

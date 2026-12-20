@@ -26,7 +26,7 @@ Difficulty = Literal["easy", "medium", "hard"]
 logger = logging.getLogger(__name__)
 COOLDOWN_SECONDS = 300
 _lock = threading.Lock()
-_last_attempt: dict[str, float] = {}
+_last_attempt: dict[tuple[str, str], float] = {}
 
 GRAMMAR = {
     "easy": "present or past simple",
@@ -168,20 +168,27 @@ def save_blank_exercises(
     return added
 
 
-def refill(difficulty: Difficulty) -> None:
-    last = _last_attempt.get(difficulty)
+def refill(exercise_type: str, difficulty: Difficulty) -> None:
+    key = (exercise_type, difficulty)
+    last = _last_attempt.get(key)
     if last is not None and time.monotonic() - last < COOLDOWN_SECONDS:
         return
     if not settings.gemini_api_key or not _lock.acquire(blocking=False):
         return
 
     try:
-        _last_attempt[difficulty] = time.monotonic()
+        _last_attempt[key] = time.monotonic()
         with Session(engine) as session:
-            avoid = primary_sentences(session)[-50:]
-            items = generate(difficulty, settings.refill_batch_size, avoid)
-            approved, _ = filter_items(items, difficulty)
-            save_exercises(session, difficulty, approved)
+            if exercise_type == "fill_blank":
+                avoid = existing_prompts(session)[-50:]
+                raw = generate_blanks(difficulty, settings.refill_batch_size, avoid)
+                approved, _ = filter_blank_items(raw, difficulty)
+                save_blank_exercises(session, difficulty, approved)
+            else:
+                avoid = primary_sentences(session)[-50:]
+                items = generate(difficulty, settings.refill_batch_size, avoid)
+                approved, _ = filter_items(items, difficulty)
+                save_exercises(session, difficulty, approved)
     except Exception:
         logger.exception("Refill failed")
     finally:

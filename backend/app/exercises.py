@@ -78,6 +78,7 @@ def needs_refill(
 @router.get(
     "/{activity}/random", response_model=ExerciseOut, response_model_exclude_none=True
 )
+
 def random_exercise(
     activity: Activity,
     background_tasks: BackgroundTasks,
@@ -92,6 +93,9 @@ def random_exercise(
     if exercise is None:
         raise HTTPException(404, "No exercises found")
 
+    if needs_refill(session, exercise_type, exercise.difficulty, [*seen, exercise.id]):
+        background_tasks.add_task(refiller, exercise_type, exercise.difficulty)
+
     details = {"id": exercise.id, "type": exercise_type, "difficulty": exercise.difficulty}
 
     if exercise_type == "fill_blank":
@@ -101,10 +105,6 @@ def random_exercise(
             prompt=exercise.prompt,
             options=random.sample(options, len(options)) if options else None,
         )
-
-    # Refill for Fill in the Blanks is added in a later step.
-    if needs_refill(session, exercise_type, exercise.difficulty, [*seen, exercise.id]):
-        background_tasks.add_task(refiller, exercise.difficulty)
 
     return ExerciseOut(**details, words=shuffled_words(primary_answer(exercise)))
 
@@ -151,7 +151,12 @@ def check_blank(
         result = "correct"
     elif exercise.options:
         result = "incorrect"
-        mistake = "That choice does not fit the sentence."
+        verdict = evaluator.evaluate_blank(exercise.prompt, target, answer)
+        mistake = (
+            verdict.explanation
+            if verdict.result == "incorrect"
+            else "That choice does not fit the sentence."
+        )
     elif len(normalize(answer).split()) > MAX_TYPED_WORDS:
         result = "incorrect"
         mistake = "Type only the missing word."

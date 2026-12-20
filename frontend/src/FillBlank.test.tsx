@@ -74,3 +74,13 @@ test('types the missing word', async () => {
   expect(await screen.findByText('Not quite.')).toBeDefined()
   expect(screen.getByText('Answer: by')).toBeDefined()
 })
+
+
+
+test('explains when a level has no questions', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 404 })))
+
+  renderApp()
+
+  expect(await screen.findByText(/No questions at this level yet/)).toBeDefined()
+})

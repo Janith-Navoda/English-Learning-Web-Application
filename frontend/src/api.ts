@@ -18,9 +18,18 @@ export type CheckResult = {
   correct_answer: string | null
 }
 
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number) {
+    super(`Request failed (${status})`)
+    this.status = status
+  }
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`/api${url}`, options)
-  if (!response.ok) throw new Error('Request failed')
+  if (!response.ok) throw new ApiError(response.status)
   return response.json()
 }
 
