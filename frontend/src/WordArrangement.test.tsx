@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, test, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
 import WordArrangement from './WordArrangement'
+
+afterEach(cleanup)
+
+function renderApp() {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <WordArrangement />
+    </QueryClientProvider>,
+  )
+}
 
 test('arranges words and shows feedback', async () => {
   const fetchMock = vi
@@ -11,7 +21,7 @@ test('arranges words and shows feedback', async () => {
       Response.json({ id: 1, difficulty: 'easy', words: ['home', 'She', 'goes'] }),
     )
     .mockResolvedValueOnce(
-        Response.json({
+      Response.json({
         result: 'correct',
         explanation: 'Good.',
         tense: 'Present simple',
@@ -22,11 +32,7 @@ test('arranges words and shows feedback', async () => {
     )
   vi.stubGlobal('fetch', fetchMock)
 
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <WordArrangement />
-    </QueryClientProvider>,
-  )
+  renderApp()
 
   for (const word of ['She', 'goes', 'home']) {
     fireEvent.click(await screen.findByRole('button', { name: word }))
@@ -37,4 +43,22 @@ test('arranges words and shows feedback', async () => {
   expect(screen.getByText('Tense: Present simple')).toBeDefined()
   expect(fetchMock.mock.calls[1][1].body).toBe('{"answer":"She goes home"}')
   expect(localStorage.getItem('seenExercises')).toBe('[1]')
+})
+
+test('requests the chosen difficulty', async () => {
+  const fetchMock = vi
+    .fn()
+    .mockImplementation(() =>
+      Promise.resolve(Response.json({ id: 2, difficulty: 'hard', words: ['a', 'b'] })),
+    )
+  vi.stubGlobal('fetch', fetchMock)
+
+  renderApp()
+  fireEvent.click(screen.getByRole('button', { name: 'hard' }))
+
+  await waitFor(() =>
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes('difficulty=hard')),
+    ).toBe(true),
+  )
 })

@@ -11,7 +11,7 @@ from app.config import settings
 from app.database import get_session
 from app.evaluation import is_accepted, same_words
 from app.generator import Difficulty, refill
-from app.models import Exercise
+from app.models import Exercise, ExerciseReport
 from app.schemas import AnswerIn, CheckResult, ExerciseOut
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
@@ -36,7 +36,14 @@ def shuffled_words(sentence: str) -> list[str]:
 def pick_exercise(
     session: Session, difficulty: str | None, seen: list[int]
 ) -> Exercise | None:
-    base = select(Exercise).where(Exercise.type == "word_arrangement")
+    hidden = (
+        select(ExerciseReport.exercise_id)
+        .group_by(ExerciseReport.exercise_id)
+        .having(func.count() >= settings.report_limit)
+    )
+    base = select(Exercise).where(
+        Exercise.type == "word_arrangement", Exercise.id.not_in(hidden)
+    )
     if difficulty:
         base = base.where(Exercise.difficulty == difficulty)
 
@@ -117,3 +124,13 @@ def check_answer(
         mistake=mistake,
         correct_answer=None if result == "correct" else target,
     )
+
+
+@router.post("/{exercise_id}/report", status_code=204)
+def report_exercise(
+    exercise_id: int, session: Session = Depends(get_session)
+) -> None:
+    if session.get(Exercise, exercise_id) is None:
+        raise HTTPException(404, "Exercise not found")
+    session.add(ExerciseReport(exercise_id=exercise_id))
+    session.commit()

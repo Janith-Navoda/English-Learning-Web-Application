@@ -1,5 +1,8 @@
 from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, String, Text, func
 
 from app.database import Base
 
@@ -30,3 +33,15 @@ class AcceptedAnswer(Base):
     is_primary: Mapped[bool] = mapped_column(default=False)
 
     exercise: Mapped[Exercise] = relationship(back_populates="answers")
+
+
+class ExerciseReport(Base):
+    __tablename__ = "exercise_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exercise_id: Mapped[int] = mapped_column(
+        ForeignKey("exercises.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

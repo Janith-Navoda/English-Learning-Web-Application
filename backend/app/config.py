@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     refill_threshold: int = 5
     refill_batch_size: int = 10
     max_per_difficulty: int = 200
+    report_limit: int = 3
 
 
 settings = Settings()

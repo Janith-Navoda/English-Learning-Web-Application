@@ -139,3 +139,15 @@ def test_feedback_fields(client):
     assert data["tense"] == "Present simple"
     assert data["word_order"] == "Subject + verb + place + time"
     assert data["mistake"] is None
+
+
+def test_reported_exercise_is_hidden(client):
+    for _ in range(3):
+        assert client.post("/exercises/1/report").status_code == 204
+
+    for _ in range(5):
+        assert client.get("/exercises/word-arrangement/random").json()["id"] == 2
+
+
+def test_report_unknown_exercise(client):
+    assert client.post("/exercises/99/report").status_code == 404

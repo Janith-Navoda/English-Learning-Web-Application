@@ -15,8 +15,8 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json()
 }
 
-export function getExercise(seen: number[]) {
-  const params = new URLSearchParams()
+export function getExercise(seen: number[], difficulty: string) {
+  const params = new URLSearchParams({ difficulty })
   seen.forEach((id) => params.append('seen', String(id)))
   return request<Exercise>(`/exercises/word-arrangement/random?${params}`)
 }
@@ -28,3 +28,9 @@ export function checkAnswer(id: number, answer: string) {
     body: JSON.stringify({ answer }),
   })
 }
+
+export async function reportExercise(id: number): Promise<void> {
+  const response = await fetch(`/api/exercises/${id}/report`, { method: 'POST' })
+  if (!response.ok) throw new Error('Request failed')
+}
+
