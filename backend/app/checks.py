@@ -83,7 +83,7 @@ def review_with_ai(
         ensure_ascii=False,
     )
     prompt = template.format(exercises=payload)
-    batch = ReviewBatch.model_validate_json(ask_gemini(prompt, ReviewBatch, 60_000))
+    batch = ReviewBatch.model_validate_json(ask_gemini(prompt, ReviewBatch, 60_000, attempts=3))
     return {review.index: review for review in batch.reviews}
 
 

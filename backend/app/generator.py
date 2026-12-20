@@ -68,7 +68,7 @@ def generate(difficulty: Difficulty, count: int, avoid: list[str]) -> list[Gener
         avoid=avoid,
     )
     return GeneratedBatch.model_validate_json(
-        ask_gemini(prompt, GeneratedBatch, 60_000)
+        ask_gemini(prompt, GeneratedBatch, 60_000, attempts=3)
     ).exercises
 
 
@@ -83,7 +83,7 @@ def generate_blanks(difficulty: Difficulty, count: int, avoid: list[str]) -> lis
         avoid=avoid,
     )
     return RawFillBlankBatch.model_validate_json(
-        ask_gemini(prompt, RawFillBlankBatch, 60_000)
+        ask_gemini(prompt, RawFillBlankBatch, 60_000, attempts=3)
     ).exercises
 
 
