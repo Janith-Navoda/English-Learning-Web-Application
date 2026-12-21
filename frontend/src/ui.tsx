@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { reportExercise, type CheckResult, type Exercise } from './api'
 import { buttonClass, levels, type Level } from './constants'
@@ -73,6 +74,26 @@ export function DifficultySelector({ value, onChange }: SelectorProps) {
           {level}
         </button>
       ))}
+    </div>
+  )
+}
+
+export function Loading({ text }: { text: string }) {
+  const [slow, setSlow] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 5000)
+    return () => clearTimeout(timer)
+  }, [])
+
+  return (
+    <div role="status" className="mt-6 space-y-1">
+      <p>{text}</p>
+      {slow && (
+        <p className="text-sm">
+          The server may be waking up. This can take up to a minute.
+        </p>
+      )}
     </div>
   )
 }

@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     conversation_batch_size: int = 3
     max_conversations: int = 20
     conversation_turns: int = 12
+    cors_origins: str = "http://localhost:5173"
 
 
 settings = Settings()

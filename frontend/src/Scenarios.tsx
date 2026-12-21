@@ -13,7 +13,7 @@ import {
 import { buttonClass, type Level } from './constants'
 import { BlankQuestion } from './FillBlank'
 import { getSeenConversations, markConversationSeen } from './seen'
-import { DifficultySelector } from './ui'
+import { DifficultySelector, Loading } from './ui'
 import { ArrangementQuestion } from './WordArrangement'
 
 
@@ -42,7 +42,7 @@ export default function Scenarios() {
       <DifficultySelector value={difficulty} onChange={setDifficulty} />
 
       {isPending ? (
-        <p role="status" className="mt-6">Loading scenarios...</p>
+        <Loading text="Loading scenarios..." />
       ) : isError ? (
         <div role="alert" className="mt-6 space-y-2">
           <p>Could not load scenarios. Is the backend running?</p>
@@ -91,7 +91,7 @@ function ConversationSession({ scenario, difficulty, onExit }: SessionProps) {
       
 
       {isPending ? (
-        <p role="status">Loading conversation...</p>
+        <Loading text="Loading conversation..." />
       ) : isError ? (
         error instanceof ApiError && error.status === 404 ? (
           <p role="status">No conversations at this level yet. Try another level.</p>

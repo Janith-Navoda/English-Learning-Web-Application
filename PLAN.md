@@ -7,47 +7,29 @@
 - Finish one feature before starting the next.
 
 ## Done
-- **Phase 1: Word Arrangement MVP.** Setup, FastAPI, React, database, seed data, API, screen, Gemini answer check.
-- **Phase 2: AI-powered Word Arrangement.** Generator, automatic checks with AI review, unseen questions and refill, grammar feedback, difficulty choice, report button.
+- **Phase 1: Word Arrangement MVP.**
+- **Phase 2: AI-powered Word Arrangement.** Generator, checks with AI review, unseen questions and refill, grammar feedback, difficulty choice, report button.
+- **Phase 3: Fill in the Blanks.** Same pattern, with multiple-choice and typed modes.
+- **Phase 4: Scenario Practice.** AI-written conversations mixing both exercise types, refill, chat screen, reporting.
 
-## Phase 3: Fill in the Blanks (next)
-One blank per sentence. Two modes: choose from options, or type the missing word.
+## Phase 5: Deployment (next)
+Frontend on Cloudflare Pages, backend on Render, database stays on Supabase. All free tiers.
 
 | Step | Work | Done when |
 |---|---|---|
-| 1 | Database: add the sentence with a blank and the options. Seed 10 hand-written questions. | Migration applied, data visible |
-| 2 | API: serve a question and check the answer. Share the serving code with Word Arrangement. | Tests pass for both activities |
-| 3 | Screen: choose or type, feedback, simple switch between activities | Works on phone and desktop, Vitest passes |
-| 4 | Generator with automatic checks and AI review, including a check that exactly one option is correct | Bad questions are rejected, with tests |
-| 5 | Unseen questions, refill, grammar feedback and report button | Same behaviour as Word Arrangement |
-| 6 | Polish and review | Reviewed end to end |
+| 1 | Production configuration: CORS from environment, API address from environment, pinned requirements, "server is waking up" message | Tests pass, app still works locally |
+| 2 | Rate limiting: per-client limits and a cap on AI calls | Tests pass, limits return a clear message |
+| 3 | Deploy the backend to Render | The live `/health` responds and a question loads |
+| 4 | Deploy the frontend to Cloudflare Pages and connect it | The live site works end to end |
+| 5 | Check on a phone, review security, write the deployment notes | Checklist done |
 
 Notes:
-- Listed answers are checked by code. If a typed word isn't listed, AI decides whether it fits the sentence.
-- Navigation stays simple: a switch between activities, no routing library.
-
-## Phase 4: Scenario Practice
-The learner picks a scenario (phone call, travel, job interview) and works through a conversation of 10 to 20 turns. Each turn shows what the other person says, and the learner answers with a Word Arrangement or Fill in the Blanks exercise.
-
-| Step | Work | Done when |
-|---|---|---|
-| 1 | Database: scenarios, conversations and ordered turns. Each turn links to a normal exercise. | Migration applied, 3 scenarios added |
-| 2 | Generator: a whole conversation at once, with automatic checks and AI review | A saved conversation reads naturally |
-| 3 | API: list scenarios, start a conversation, get its turns | Tests pass |
-| 4 | Refill: generate new conversations when unseen ones run low | New conversations appear without a script |
-| 5 | Screen: scenario list, chat-style conversation, summary at the end | Works on phone and desktop |
-| 6 | Polish: loading, errors, report a conversation | Reviewed end to end |
-
-Limits (configurable):
-
-| Setting | Value |
-|---|---|
-| Turns per conversation | 10 to 20 |
-| Refill when a learner's unseen conversations for a scenario fall below | 2 |
-| Conversations per batch | 3 |
-| Maximum stored per scenario | 20 |
+- Render's free backend sleeps after 15 minutes without traffic and takes about a minute to wake, so the first visitor waits.
+- Local development and the live site share one Supabase database. Questions generated in either place appear in both.
+- Supabase free projects pause after a week of inactivity.
+- Keys and passwords live only in each host's environment settings, never in Git.
 
 ## Later phases
-5. Sentence Correction
-6. Supabase Auth, attempts and progress
-7. Settings and deployment (with rate limiting)
+6. Sentence Correction (then added to scenarios)
+7. Supabase Auth, attempts and progress
+8. Settings

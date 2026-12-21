@@ -4,7 +4,7 @@ import { getSeen } from './seen'
 import { ApiError, getExercise, type Activity, type Exercise } from './api'
 
 import { buttonClass, type Level } from './constants'
-import { DifficultySelector } from './ui'
+import { DifficultySelector, Loading } from './ui'
 
 type Props = {
   activity: Activity
@@ -34,7 +34,7 @@ export default function ExerciseSession({ activity, children }: Props) {
       />
 
       {isPending ? (
-        <p role="status" className="mt-6">Loading question...</p>
+        <Loading text="Loading question..." />
       ) : isError ? (
         error instanceof ApiError && error.status === 404 ? (
           <p role="status" className="mt-6">

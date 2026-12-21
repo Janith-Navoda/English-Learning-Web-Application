@@ -1,3 +1,4 @@
+const API_URL: string = import.meta.env.VITE_API_URL ?? '/api'
 export type Activity = 'word-arrangement' | 'fill-blank'
 
 export type Exercise = {
@@ -28,7 +29,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${url}`, options)
+  const response = await fetch(`${API_URL}${url}`, options)
   if (!response.ok) throw new ApiError(response.status)
   return response.json()
 }
@@ -48,7 +49,7 @@ export function checkAnswer(id: number, answer: string) {
 }
 
 export async function reportExercise(id: number): Promise<void> {
-  const response = await fetch(`/api/exercises/${id}/report`, { method: 'POST' })
+  const response = await fetch(`${API_URL}/exercises/${id}/report`, { method: 'POST' })
   if (!response.ok) throw new Error('Request failed')
 }
 
@@ -68,7 +69,7 @@ export function getConversation(slug: string, seen: number[], difficulty: string
 }
 
 export async function reportConversation(id: number): Promise<void> {
-  const response = await fetch(`/api/scenarios/conversations/${id}/report`, {
+  const response = await fetch(`${API_URL}/scenarios/conversations/${id}/report`, {
     method: 'POST',
   })
   if (!response.ok) throw new ApiError(response.status)
