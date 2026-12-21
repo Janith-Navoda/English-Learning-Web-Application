@@ -66,3 +66,10 @@ export function getConversation(slug: string, seen: number[], difficulty: string
   seen.forEach((id) => params.append('seen', String(id)))
   return request<Conversation>(`/scenarios/${slug}/conversation?${params}`)
 }
+
+export async function reportConversation(id: number): Promise<void> {
+  const response = await fetch(`/api/scenarios/conversations/${id}/report`, {
+    method: 'POST',
+  })
+  if (!response.ok) throw new ApiError(response.status)
+}

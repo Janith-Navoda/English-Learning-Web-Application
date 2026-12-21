@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   ApiError,
   getConversation,
   getScenarios,
+  reportConversation,
   type CheckResult,
   type Conversation,
   type Exercise,
@@ -14,6 +15,8 @@ import { BlankQuestion } from './FillBlank'
 import { getSeenConversations, markConversationSeen } from './seen'
 import { DifficultySelector } from './ui'
 import { ArrangementQuestion } from './WordArrangement'
+
+
 
 export default function Scenarios() {
   const [active, setActive] = useState<Scenario>()
@@ -85,6 +88,7 @@ function ConversationSession({ scenario, difficulty, onExit }: SessionProps) {
           Back to scenarios
         </button>
       </div>
+      
 
       {isPending ? (
         <p role="status">Loading conversation...</p>
@@ -125,6 +129,7 @@ function Chat({ conversation, onAgain, onExit }: ChatProps) {
   const { turns } = conversation
   const turn = turns[index]
   const finished = index >= turns.length
+  const report = useMutation({ mutationFn: () => reportConversation(conversation.id) })
 
   function advance() {
     if (turn && latest) setDone([...done, { line: turn.partner_line, ...latest }])
@@ -146,7 +151,23 @@ function Chat({ conversation, onAgain, onExit }: ChatProps) {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm">{conversation.title}</p>
+        <div className="flex items-center justify-between gap-2">
+        <p className="text-sm">{conversation.title}</p>
+        {report.isSuccess ? (
+          <p className="text-sm">Thanks, we'll look into it.</p>
+        ) : (
+          <button
+            className="text-sm underline"
+            disabled={report.isPending}
+            onClick={() => report.mutate()}
+          >
+            Report this conversation
+          </button>
+        )}
+      </div>
+      {report.isError && (
+        <p role="alert" className="text-sm">Could not send the report. Try again.</p>
+      )}
 
       {done.map((item, position) => (
         <div key={position} className="space-y-2">

@@ -338,3 +338,14 @@ def test_no_conversation_refill_at_maximum(client, monkeypatch):
     client.get("/scenarios/restaurant/conversation")
 
     assert client.conversation_refills == []
+
+
+def test_reported_conversation_is_hidden(client):
+    for _ in range(3):
+        assert client.post("/scenarios/conversations/1/report").status_code == 204
+
+    assert client.get("/scenarios/restaurant/conversation").status_code == 404
+
+
+def test_report_unknown_conversation(client):
+    assert client.post("/scenarios/conversations/99/report").status_code == 404

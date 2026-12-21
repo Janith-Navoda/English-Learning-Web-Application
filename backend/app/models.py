@@ -89,3 +89,15 @@ class Turn(Base):
 
     conversation: Mapped[Conversation] = relationship(back_populates="turns")
     exercise: Mapped[Exercise] = relationship()
+
+
+class ConversationReport(Base):
+    __tablename__ = "conversation_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

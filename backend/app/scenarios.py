@@ -9,7 +9,7 @@ from app.config import settings
 from app.database import get_session
 from app.exercises import to_exercise_out
 from app.generator import Difficulty
-from app.models import Conversation, Scenario
+from app.models import Conversation, ConversationReport, Scenario
 from app.scenario_generator import refill_conversations
 from app.schemas import ConversationOut, ScenarioOut, TurnOut
 from app.selection import pick_unseen
@@ -63,7 +63,14 @@ def random_conversation(
     if scenario is None:
         raise HTTPException(404, "Scenario not found")
 
-    query = select(Conversation).where(Conversation.scenario_id == scenario.id)
+    hidden = (
+        select(ConversationReport.conversation_id)
+        .group_by(ConversationReport.conversation_id)
+        .having(func.count() >= settings.report_limit)
+    )
+    query = select(Conversation).where(
+        Conversation.scenario_id == scenario.id, Conversation.id.not_in(hidden)
+    )
     if difficulty:
         query = query.where(Conversation.difficulty == difficulty)
 
@@ -89,3 +96,13 @@ def random_conversation(
             for turn in conversation.turns
         ],
     )
+
+
+@router.post("/conversations/{conversation_id}/report", status_code=204)
+def report_conversation(
+    conversation_id: int, session: Session = Depends(get_session)
+) -> None:
+    if session.get(Conversation, conversation_id) is None:
+        raise HTTPException(404, "Conversation not found")
+    session.add(ConversationReport(conversation_id=conversation_id))
+    session.commit()

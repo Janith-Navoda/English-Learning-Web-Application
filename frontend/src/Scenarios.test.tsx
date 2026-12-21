@@ -82,3 +82,31 @@ test('walks through a conversation and shows a summary', async () => {
   expect(await screen.findByText(/2 of 2 correct/)).toBeDefined()
   expect(localStorage.getItem('seenConversations')).toBe('[1]')
 })
+
+test('reports a conversation', async () => {
+  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url === '/api/scenarios') {
+      return Promise.resolve(
+        Response.json([{ id: 1, slug: 'travel', title: 'Travel', description: 'Trips.' }]),
+      )
+    }
+    if (url.includes('/report')) return Promise.resolve(new Response(null, { status: 204 }))
+    return Promise.resolve(Response.json(conversation))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Scenarios />
+    </QueryClientProvider>,
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: /Travel/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Report this conversation' }))
+
+  expect(await screen.findByText("Thanks, we'll look into it.")).toBeDefined()
+  expect(fetchMock).toHaveBeenCalledWith('/api/scenarios/conversations/1/report', {
+    method: 'POST',
+  })
+})
