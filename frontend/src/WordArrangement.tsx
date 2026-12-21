@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { checkAnswer } from './api'
+import { checkAnswer, friendlyError } from './api'
 import { buttonClass, tileClass } from './constants'
 import ExerciseSession from './ExerciseSession'
 import { markSeen } from './seen'
@@ -81,7 +81,11 @@ export function ArrangementQuestion({
         </button>
       )}
 
-      {check.isError && <p role="alert">Could not check your answer. Try again.</p>}
+        {check.isError && (
+        <p role="alert">
+          {friendlyError(check.error, 'Could not check your answer. Try again.')}
+        </p>
+      )}
     </section>
   )
 }

@@ -15,8 +15,9 @@ from app.models import Exercise, ExerciseReport, Turn
 from app.schemas import AnswerIn, CheckResult, ExerciseOut
 
 from app.selection import pick_unseen
+from app.limits import limit_ai, limit_general
 
-router = APIRouter(prefix="/exercises", tags=["exercises"])
+router = APIRouter(prefix="/exercises", tags=["exercises"], dependencies=[Depends(limit_general)])
 
 Activity = Literal["word-arrangement", "fill-blank"]
 ACTIVITY_TYPES = {"word-arrangement": "word_arrangement", "fill-blank": "fill_blank"}
@@ -170,7 +171,7 @@ def check_blank(
     return build_result(exercise, result, mistake, target)
 
 
-@router.post("/{exercise_id}/check", response_model=CheckResult)
+@router.post("/{exercise_id}/check", response_model=CheckResult, dependencies=[Depends(limit_ai)])
 def check_answer(
     exercise_id: int,
     body: AnswerIn,

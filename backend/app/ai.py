@@ -10,6 +10,7 @@ from app.config import settings
 import time
 
 from google.genai import errors
+from app.limits import ai_budget_available
 
 logger = logging.getLogger(__name__)
 RETRY_PAUSE_SECONDS = 10
@@ -90,7 +91,7 @@ def ask_gemini(
 
 class GeminiEvaluator:
     def evaluate(self, target: str, answer: str) -> AIVerdict:
-        if not settings.gemini_api_key:
+        if not settings.gemini_api_key or not ai_budget_available():
             return FALLBACK
         try:
             prompt = PROMPT.format(target=target, answer=answer)
@@ -100,7 +101,7 @@ class GeminiEvaluator:
             return FALLBACK
 
     def evaluate_blank(self, sentence: str, expected: str, answer: str) -> AIVerdict:
-        if not settings.gemini_api_key:
+        if not settings.gemini_api_key or not ai_budget_available():
             return FALLBACK
         try:
             prompt = BLANK_PROMPT.format(

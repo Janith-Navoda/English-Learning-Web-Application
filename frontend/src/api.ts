@@ -74,3 +74,9 @@ export async function reportConversation(id: number): Promise<void> {
   })
   if (!response.ok) throw new ApiError(response.status)
 }
+
+export function friendlyError(error: unknown, fallback: string): string {
+  return error instanceof ApiError && error.status === 429
+    ? "You're going a little fast. Wait a few seconds and try again."
+    : fallback
+}

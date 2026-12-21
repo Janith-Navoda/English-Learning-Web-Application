@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     max_conversations: int = 20
     conversation_turns: int = 12
     cors_origins: str = "http://localhost:5173"
+    client_requests_per_minute: int = 60
+    client_checks_per_minute: int = 20
+    global_ai_calls_per_minute: int = 20
+    global_ai_calls_per_day: int = 200
 
 
 settings = Settings()

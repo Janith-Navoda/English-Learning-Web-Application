@@ -12,6 +12,7 @@ from app.main import app
 from app.models import AcceptedAnswer, Exercise, Conversation, Scenario, Turn
 
 from app.scenarios import get_conversation_refiller
+from app import limits
 
 
 def make_exercise(exercise_id: int, *answers: str) -> Exercise:
@@ -349,3 +350,31 @@ def test_reported_conversation_is_hidden(client):
 
 def test_report_unknown_conversation(client):
     assert client.post("/scenarios/conversations/99/report").status_code == 404
+
+def test_too_many_requests_are_rejected(client, monkeypatch):
+    monkeypatch.setattr(limits.general_limiter, "limit", 3)
+
+    for _ in range(3):
+        assert client.get("/exercises/word-arrangement/random").status_code == 200
+    response = client.get("/exercises/word-arrangement/random")
+
+    assert response.status_code == 429
+    assert "Too many requests" in response.json()["detail"]
+
+
+def test_checks_have_a_stricter_limit(client, monkeypatch):
+    monkeypatch.setattr(limits.ai_limiter, "limit", 2)
+    body = {"answer": "She goes to school every day"}
+
+    assert client.post("/exercises/1/check", json=body).status_code == 200
+    assert client.post("/exercises/1/check", json=body).status_code == 200
+    assert client.post("/exercises/1/check", json=body).status_code == 429
+
+
+def test_clients_behind_a_proxy_are_counted_separately(client, monkeypatch):
+    monkeypatch.setattr(limits.general_limiter, "limit", 1)
+    url = "/exercises/word-arrangement/random"
+
+    assert client.get(url, headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 200
+    assert client.get(url, headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 429
+    assert client.get(url, headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 200

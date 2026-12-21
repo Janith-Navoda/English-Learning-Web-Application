@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   ApiError,
+  friendlyError,
   getConversation,
   getScenarios,
   reportConversation,
@@ -97,7 +98,7 @@ function ConversationSession({ scenario, difficulty, onExit }: SessionProps) {
           <p role="status">No conversations at this level yet. Try another level.</p>
         ) : (
           <div role="alert" className="space-y-2">
-            <p>Could not load a conversation. Is the backend running?</p>
+            <p>{friendlyError(error, 'Could not load a conversation. Is the backend running?')}</p>
             <button className={buttonClass} onClick={() => refetch()}>Try again</button>
           </div>
         )

@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getSeen } from './seen'
-import { ApiError, getExercise, type Activity, type Exercise } from './api'
+import { ApiError, friendlyError, getExercise, type Activity, type Exercise } from './api'
 
 import { buttonClass, type Level } from './constants'
 import { DifficultySelector, Loading } from './ui'
@@ -42,7 +42,7 @@ export default function ExerciseSession({ activity, children }: Props) {
           </p>
         ) : (
           <div role="alert" className="mt-6 space-y-2">
-            <p>Could not load a question. Is the backend running?</p>
+            <p>{friendlyError(error, 'Could not load a question. Is the backend running?')}</p>
             <button className={buttonClass} onClick={() => refetch()}>Try again</button>
           </div>
         )

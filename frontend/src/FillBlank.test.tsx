@@ -84,3 +84,25 @@ test('explains when a level has no questions', async () => {
 
   expect(await screen.findByText(/No questions at this level yet/)).toBeDefined()
 })
+
+test('asks the learner to slow down when rate limited', async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        id: 3,
+        type: 'fill_blank',
+        difficulty: 'easy',
+        prompt: 'She ___ to school.',
+        options: ['go', 'goes'],
+      }),
+    )
+    .mockResolvedValueOnce(new Response('{}', { status: 429 }))
+  vi.stubGlobal('fetch', fetchMock)
+
+  renderApp()
+  fireEvent.click(await screen.findByRole('button', { name: 'goes' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+
+  expect(await screen.findByText(/going a little fast/)).toBeDefined()
+})

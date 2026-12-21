@@ -13,8 +13,9 @@ from app.models import Conversation, ConversationReport, Scenario
 from app.scenario_generator import refill_conversations
 from app.schemas import ConversationOut, ScenarioOut, TurnOut
 from app.selection import pick_unseen
+from app.limits import limit_general
 
-router = APIRouter(prefix="/scenarios", tags=["scenarios"])
+router = APIRouter(prefix="/scenarios", tags=["scenarios"], dependencies=[Depends(limit_general)])
 
 
 def get_conversation_refiller() -> Callable[..., None]:
