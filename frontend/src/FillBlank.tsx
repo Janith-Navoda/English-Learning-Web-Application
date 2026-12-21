@@ -1,25 +1,34 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { checkAnswer, type Exercise } from './api'
+import { checkAnswer } from './api'
 import { buttonClass, tileClass } from './constants'
 import ExerciseSession from './ExerciseSession'
 import { markSeen } from './seen'
-import { Feedback } from './ui'
+import { Feedback, type QuestionProps } from './ui'
 
 export default function FillBlank() {
   return (
     <ExerciseSession activity="fill-blank">
-      {(exercise, onNext) => <Question exercise={exercise} onNext={onNext} />}
+      {(exercise, onNext) => <BlankQuestion exercise={exercise} onNext={onNext} />}
     </ExerciseSession>
   )
 }
 
-function Question({ exercise, onNext }: { exercise: Exercise; onNext: () => void }) {
+export function BlankQuestion({
+  exercise,
+  onNext,
+  onResult,
+  nextLabel,
+  remember = true,
+}: QuestionProps) {
   const [typed, setTyped] = useState('')
   const [chosen, setChosen] = useState<string>()
   const check = useMutation({
     mutationFn: (answer: string) => checkAnswer(exercise.id, answer),
-    onSuccess: () => markSeen(exercise.id),
+    onSuccess: (data, submitted) => {
+      if (remember) markSeen(exercise.id)
+      onResult?.(data, submitted)
+    },
   })
 
   const options = exercise.options
@@ -67,6 +76,7 @@ function Question({ exercise, onNext }: { exercise: Exercise; onNext: () => void
             disabled={locked}
             maxLength={40}
             autoComplete="off"
+            autoFocus
             onChange={(event) => setTyped(event.target.value)}
           />
         )}
@@ -79,7 +89,12 @@ function Question({ exercise, onNext }: { exercise: Exercise; onNext: () => void
       </form>
 
       {check.isSuccess && (
-        <Feedback exerciseId={exercise.id} result={check.data} onNext={onNext} />
+        <Feedback
+          exerciseId={exercise.id}
+          result={check.data}
+          onNext={onNext}
+          nextLabel={nextLabel}
+        />
       )}
       {check.isError && <p role="alert">Could not check your answer. Try again.</p>}
     </section>

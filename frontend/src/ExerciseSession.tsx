@@ -1,8 +1,10 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { buttonClass, levels, type Level } from './constants'
 import { getSeen } from './seen'
 import { ApiError, getExercise, type Activity, type Exercise } from './api'
+
+import { buttonClass, type Level } from './constants'
+import { DifficultySelector } from './ui'
 
 type Props = {
   activity: Activity
@@ -23,23 +25,13 @@ export default function ExerciseSession({ activity, children }: Props) {
 
   return (
     <>
-      <div className="mt-4 flex gap-2" role="group" aria-label="Difficulty">
-        {levels.map((level) => (
-          <button
-            key={level}
-            aria-pressed={level === difficulty}
-            className={`rounded-lg border px-3 py-1 capitalize ${
-              level === difficulty ? 'bg-blue-700 text-white' : ''
-            }`}
-            onClick={() => {
-              setDifficulty(level)
-              setRound(round + 1)
-            }}
-          >
-            {level}
-          </button>
-        ))}
-      </div>
+       <DifficultySelector
+        value={difficulty}
+        onChange={(level) => {
+          setDifficulty(level)
+          setRound(round + 1)
+        }}
+      />
 
       {isPending ? (
         <p role="status" className="mt-6">Loading question...</p>

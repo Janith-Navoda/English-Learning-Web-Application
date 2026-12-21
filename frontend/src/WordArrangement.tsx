@@ -1,25 +1,34 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { checkAnswer, type Exercise } from './api'
+import { checkAnswer } from './api'
 import { buttonClass, tileClass } from './constants'
 import ExerciseSession from './ExerciseSession'
 import { markSeen } from './seen'
-import { Feedback } from './ui'
+import { Feedback, type QuestionProps } from './ui'
 
 export default function WordArrangement() {
   return (
     <ExerciseSession activity="word-arrangement">
-      {(exercise, onNext) => <Question exercise={exercise} onNext={onNext} />}
+      {(exercise, onNext) => <ArrangementQuestion exercise={exercise} onNext={onNext} />}
     </ExerciseSession>
   )
 }
 
-function Question({ exercise, onNext }: { exercise: Exercise; onNext: () => void }) {
+export function ArrangementQuestion({
+  exercise,
+  onNext,
+  onResult,
+  nextLabel,
+  remember = true,
+}: QuestionProps) {
   const words = exercise.words ?? []
   const [selected, setSelected] = useState<number[]>([])
   const check = useMutation({
     mutationFn: (answer: string) => checkAnswer(exercise.id, answer),
-    onSuccess: () => markSeen(exercise.id),
+    onSuccess: (data, answer) => {
+      if (remember) markSeen(exercise.id)
+      onResult?.(data, answer)
+    },
   })
   const locked = check.isPending || check.isSuccess
 
@@ -56,7 +65,12 @@ function Question({ exercise, onNext }: { exercise: Exercise; onNext: () => void
       </div>
 
       {check.isSuccess ? (
-        <Feedback exerciseId={exercise.id} result={check.data} onNext={onNext} />
+        <Feedback
+          exerciseId={exercise.id}
+          result={check.data}
+          onNext={onNext}
+          nextLabel={nextLabel}
+        />
       ) : (
         <button
           className={buttonClass}

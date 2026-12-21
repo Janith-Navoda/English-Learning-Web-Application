@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
-import { reportExercise, type CheckResult } from './api'
-import { buttonClass } from './constants'
+import { reportExercise, type CheckResult, type Exercise } from './api'
+import { buttonClass, levels, type Level } from './constants'
 
 const messages = {
   correct: 'Correct!',
@@ -9,9 +9,22 @@ const messages = {
   needs_review: "We're not sure about this one.",
 }
 
-type FeedbackProps = { exerciseId: number; result: CheckResult; onNext: () => void }
+export type QuestionProps = {
+  exercise: Exercise
+  onNext: () => void
+  onResult?: (result: CheckResult, answer: string) => void
+  nextLabel?: string
+  remember?: boolean
+}
 
-export function Feedback({ exerciseId, result, onNext }: FeedbackProps) {
+type FeedbackProps = {
+  exerciseId: number
+  result: CheckResult
+  onNext: () => void
+  nextLabel?: string
+}
+
+export function Feedback({ exerciseId, result, onNext, nextLabel = 'Next' }: FeedbackProps) {
   const report = useMutation({ mutationFn: () => reportExercise(exerciseId) })
 
   return (
@@ -36,9 +49,30 @@ export function Feedback({ exerciseId, result, onNext }: FeedbackProps) {
       )}
       <div>
         <button type="button" className={buttonClass} onClick={onNext}>
-          Next
+          {nextLabel}
         </button>
       </div>
+    </div>
+  )
+}
+
+type SelectorProps = { value: Level; onChange: (level: Level) => void }
+
+export function DifficultySelector({ value, onChange }: SelectorProps) {
+  return (
+    <div className="mt-4 flex gap-2" role="group" aria-label="Difficulty">
+      {levels.map((level) => (
+        <button
+          key={level}
+          aria-pressed={level === value}
+          className={`rounded-lg border px-3 py-1 capitalize ${
+            level === value ? 'bg-blue-700 text-white' : ''
+          }`}
+          onClick={() => onChange(level)}
+        >
+          {level}
+        </button>
+      ))}
     </div>
   )
 }

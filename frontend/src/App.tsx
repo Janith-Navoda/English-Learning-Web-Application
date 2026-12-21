@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import FillBlank from './FillBlank'
 import WordArrangement from './WordArrangement'
+import Scenarios from './Scenarios'
 
 const tabs = [
   { id: 'word-arrangement', label: 'Word Arrangement' },
   { id: 'fill-blank', label: 'Fill in the Blanks' },
+  { id: 'scenarios', label: 'Scenarios' },
 ] as const
 
 export default function App() {
@@ -29,7 +31,13 @@ export default function App() {
         ))}
       </nav>
 
-      {activity === 'word-arrangement' ? <WordArrangement /> : <FillBlank />}
+        {activity === 'word-arrangement' ? (
+        <WordArrangement />
+      ) : activity === 'fill-blank' ? (
+        <FillBlank />
+      ) : (
+        <Scenarios />
+      )}
     </main>
   )
 }

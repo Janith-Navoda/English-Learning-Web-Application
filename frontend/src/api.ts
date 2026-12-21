@@ -51,3 +51,18 @@ export async function reportExercise(id: number): Promise<void> {
   const response = await fetch(`/api/exercises/${id}/report`, { method: 'POST' })
   if (!response.ok) throw new Error('Request failed')
 }
+
+
+export type Scenario = { id: number; slug: string; title: string; description: string }
+export type Turn = { position: number; partner_line: string; exercise: Exercise }
+export type Conversation = { id: number; title: string; difficulty: string; turns: Turn[] }
+
+export function getScenarios() {
+  return request<Scenario[]>('/scenarios')
+}
+
+export function getConversation(slug: string, seen: number[], difficulty: string) {
+  const params = new URLSearchParams({ difficulty })
+  seen.forEach((id) => params.append('seen', String(id)))
+  return request<Conversation>(`/scenarios/${slug}/conversation?${params}`)
+}
