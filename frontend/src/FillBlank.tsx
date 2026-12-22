@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { checkAnswer, friendlyError } from './api'
-import { buttonClass, tileClass } from './constants'
+import { buttonClass, cardClass, chosenTileClass, tileClass } from './constants'
 import ExerciseSession from './ExerciseSession'
 import { markSeen } from './seen'
 import { Feedback, type QuestionProps } from './ui'
@@ -37,17 +37,17 @@ export function BlankQuestion({
   const [before, after] = (exercise.prompt ?? '').split('___')
 
   return (
-    <section className="mt-6 space-y-4">
+    <section className={`mt-6 space-y-5 ${cardClass}`}>
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault()
           if (answer && !locked) check.mutate(answer)
         }}
       >
-        <p className="text-lg">
+        <p className="text-lg leading-relaxed">
           {before}
-          <span className="mx-1 inline-block min-w-16 border-b-2 text-center font-bold">
+          <span className="mx-1 inline-block min-w-20 border-b-2 border-primary px-1 text-center font-semibold text-primary-text">
             {answer}
           </span>
           {after}
@@ -61,7 +61,7 @@ export function BlankQuestion({
                 key={option}
                 aria-pressed={chosen === option}
                 disabled={locked}
-                className={`${tileClass} ${chosen === option ? 'border-blue-700 bg-blue-50' : ''}`}
+                className={chosen === option ? chosenTileClass : tileClass}
                 onClick={() => setChosen(option)}
               >
                 {option}
@@ -71,7 +71,7 @@ export function BlankQuestion({
         ) : (
           <input
             aria-label="Missing word"
-            className="w-full rounded-lg border px-3 py-2 disabled:opacity-60"
+            className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base disabled:opacity-60"
             value={typed}
             disabled={locked}
             maxLength={40}
@@ -96,8 +96,8 @@ export function BlankQuestion({
           nextLabel={nextLabel}
         />
       )}
-        {check.isError && (
-        <p role="alert">
+      {check.isError && (
+        <p role="alert" className="text-sm text-danger">
           {friendlyError(check.error, 'Could not check your answer. Try again.')}
         </p>
       )}

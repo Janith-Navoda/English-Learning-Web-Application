@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { checkAnswer, friendlyError } from './api'
-import { buttonClass, tileClass } from './constants'
+import { buttonClass, cardClass, chosenTileClass, tileClass } from './constants'
 import ExerciseSession from './ExerciseSession'
 import { markSeen } from './seen'
 import { Feedback, type QuestionProps } from './ui'
@@ -33,14 +33,16 @@ export function ArrangementQuestion({
   const locked = check.isPending || check.isSuccess
 
   return (
-    <section className="mt-6 space-y-4">
-      <p>Tap the words in order. Tap a chosen word to remove it.</p>
+    <section className={`mt-6 space-y-5 ${cardClass}`}>
+      <p className="text-sm text-muted">
+        Tap the words in order. Tap a chosen word to remove it.
+      </p>
 
-      <div className="flex min-h-16 flex-wrap gap-2 border-b-2 pb-3">
+      <div className="flex min-h-16 flex-wrap content-start gap-2 rounded-lg border border-dashed border-line p-3">
         {selected.map((index) => (
           <button
             key={index}
-            className={tileClass}
+            className={chosenTileClass}
             disabled={locked}
             onClick={() => setSelected(selected.filter((i) => i !== index))}
           >
@@ -81,8 +83,8 @@ export function ArrangementQuestion({
         </button>
       )}
 
-        {check.isError && (
-        <p role="alert">
+      {check.isError && (
+        <p role="alert" className="text-sm text-danger">
           {friendlyError(check.error, 'Could not check your answer. Try again.')}
         </p>
       )}

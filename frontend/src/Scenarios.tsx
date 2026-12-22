@@ -11,13 +11,14 @@ import {
   type Exercise,
   type Scenario,
 } from './api'
-import { buttonClass, type Level } from './constants'
+import { buttonClass, cardClass, linkButtonClass, secondaryButtonClass, type Level } from './constants'
 import { BlankQuestion } from './FillBlank'
 import { getSeenConversations, markConversationSeen } from './seen'
 import { DifficultySelector, Loading } from './ui'
 import { ArrangementQuestion } from './WordArrangement'
 
-
+const errorBoxClass =
+  'mt-6 space-y-3 rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger'
 
 export default function Scenarios() {
   const [active, setActive] = useState<Scenario>()
@@ -45,7 +46,7 @@ export default function Scenarios() {
       {isPending ? (
         <Loading text="Loading scenarios..." />
       ) : isError ? (
-        <div role="alert" className="mt-6 space-y-2">
+        <div role="alert" className={errorBoxClass}>
           <p>Could not load scenarios. Is the backend running?</p>
           <button className={buttonClass} onClick={() => refetch()}>Try again</button>
         </div>
@@ -54,11 +55,11 @@ export default function Scenarios() {
           {data.map((scenario) => (
             <li key={scenario.id}>
               <button
-                className="w-full rounded-lg border p-4 text-left"
+                className="w-full rounded-xl border border-line bg-surface p-4 text-left transition-colors hover:border-primary"
                 onClick={() => setActive(scenario)}
               >
-                <span className="block font-bold">{scenario.title}</span>
-                <span className="block text-sm">{scenario.description}</span>
+                <span className="block font-medium">{scenario.title}</span>
+                <span className="mt-0.5 block text-sm text-muted">{scenario.description}</span>
               </button>
             </li>
           ))}
@@ -83,21 +84,22 @@ function ConversationSession({ scenario, difficulty, onExit }: SessionProps) {
 
   return (
     <section className="mt-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">{scenario.title}</h2>
-        <button className="text-sm underline" onClick={onExit}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">{scenario.title}</h2>
+        <button className={linkButtonClass} onClick={onExit}>
           Back to scenarios
         </button>
       </div>
-      
 
       {isPending ? (
         <Loading text="Loading conversation..." />
       ) : isError ? (
         error instanceof ApiError && error.status === 404 ? (
-          <p role="status">No conversations at this level yet. Try another level.</p>
+          <p role="status" className="text-muted">
+            No conversations at this level yet. Try another level.
+          </p>
         ) : (
-          <div role="alert" className="space-y-2">
+          <div role="alert" className={errorBoxClass}>
             <p>{friendlyError(error, 'Could not load a conversation. Is the backend running?')}</p>
             <button className={buttonClass} onClick={() => refetch()}>Try again</button>
           </div>
@@ -152,13 +154,13 @@ function Chat({ conversation, onAgain, onExit }: ChatProps) {
 
   return (
     <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-        <p className="text-sm">{conversation.title}</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted">{conversation.title}</p>
         {report.isSuccess ? (
-          <p className="text-sm">Thanks, we'll look into it.</p>
+          <p className="text-sm text-muted">Thanks, we'll look into it.</p>
         ) : (
           <button
-            className="text-sm underline"
+            className={linkButtonClass}
             disabled={report.isPending}
             onClick={() => report.mutate()}
           >
@@ -167,8 +169,17 @@ function Chat({ conversation, onAgain, onExit }: ChatProps) {
         )}
       </div>
       {report.isError && (
-        <p role="alert" className="text-sm">Could not send the report. Try again.</p>
+        <p role="alert" className="text-sm text-danger">
+          Could not send the report. Try again.
+        </p>
       )}
+
+      <div className="h-1 overflow-hidden rounded-full bg-line">
+        <div
+          className="h-full rounded-full bg-primary transition-all"
+          style={{ width: `${(Math.min(index, turns.length) / turns.length) * 100}%` }}
+        />
+      </div>
 
       {done.map((item, position) => (
         <div key={position} className="space-y-2">
@@ -178,21 +189,21 @@ function Chat({ conversation, onAgain, onExit }: ChatProps) {
       ))}
 
       {finished ? (
-        <div role="status" className="space-y-3">
-          <p className="font-bold">
+        <div role="status" className={`${cardClass} space-y-4`}>
+          <p className="font-semibold">
             Conversation complete: {done.filter((item) => item.correct).length} of{' '}
             {turns.length} correct.
           </p>
           <div className="flex flex-wrap gap-2">
             <button className={buttonClass} onClick={onAgain}>Another conversation</button>
-            <button className="rounded-lg border px-4 py-2" onClick={onExit}>
+            <button className={secondaryButtonClass} onClick={onExit}>
               Back to scenarios
             </button>
           </div>
         </div>
       ) : (
         <>
-          <p className="text-sm">Turn {index + 1} of {turns.length}</p>
+          <p className="text-sm text-muted">Turn {index + 1} of {turns.length}</p>
           <Bubble side="partner">{turn.partner_line}</Bubble>
           {turn.exercise.type === 'fill_blank' ? (
             <BlankQuestion key={index} exercise={turn.exercise} {...questionProps} />
@@ -210,15 +221,15 @@ type BubbleProps = { side: 'partner' | 'learner'; correct?: boolean; children: s
 function Bubble({ side, correct, children }: BubbleProps) {
   const style =
     side === 'partner'
-      ? 'bg-gray-100'
+      ? 'border border-line bg-surface rounded-tl-sm'
       : correct
-        ? 'ml-auto bg-blue-700 text-white'
-        : 'ml-auto border border-red-300 bg-red-50 text-red-900'
+        ? 'ml-auto bg-primary text-on-primary rounded-tr-sm'
+        : 'ml-auto border border-danger-line bg-danger-soft text-danger rounded-tr-sm'
   const label =
     side === 'partner' ? 'Them: ' : correct ? 'You (correct): ' : 'You (incorrect): '
 
   return (
-    <p className={`w-fit max-w-[85%] rounded-2xl px-3 py-2 ${style}`}>
+    <p className={`w-fit max-w-[85%] rounded-2xl px-3.5 py-2 ${style}`}>
       <span className="sr-only">{label}</span>
       {children}
     </p>

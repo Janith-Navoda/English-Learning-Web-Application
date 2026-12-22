@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import FillBlank from './FillBlank'
-import WordArrangement from './WordArrangement'
 import Scenarios from './Scenarios'
+import WordArrangement from './WordArrangement'
 
 const tabs = [
   { id: 'word-arrangement', label: 'Word Arrangement' },
@@ -13,16 +13,18 @@ export default function App() {
   const [activity, setActivity] = useState<(typeof tabs)[number]['id']>('word-arrangement')
 
   return (
-    <main className="mx-auto max-w-xl p-6">
-      <h1 className="text-2xl font-bold">Tense Lab</h1>
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-8 sm:pt-12">
+      <h1 className="text-2xl font-semibold tracking-tight">TenseLab</h1>
 
-      <nav className="mt-4 flex flex-wrap gap-2 border-b pb-3" aria-label="Activities">
+      <nav className="mt-6 flex gap-1 overflow-x-auto border-b border-line" aria-label="Activities">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             aria-current={tab.id === activity ? 'page' : undefined}
-            className={`rounded-lg px-3 py-1 ${
-              tab.id === activity ? 'bg-blue-700 text-white' : 'border'
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+              tab.id === activity
+                ? 'border-primary text-primary-text'
+                : 'border-transparent text-muted hover:text-fg'
             }`}
             onClick={() => setActivity(tab.id)}
           >
@@ -31,7 +33,7 @@ export default function App() {
         ))}
       </nav>
 
-        {activity === 'word-arrangement' ? (
+      {activity === 'word-arrangement' ? (
         <WordArrangement />
       ) : activity === 'fill-blank' ? (
         <FillBlank />

@@ -1,9 +1,14 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { getSeen } from './seen'
-import { ApiError, friendlyError, getExercise, type Activity, type Exercise } from './api'
-
+import {
+  ApiError,
+  friendlyError,
+  getExercise,
+  type Activity,
+  type Exercise,
+} from './api'
 import { buttonClass, type Level } from './constants'
+import { getSeen } from './seen'
 import { DifficultySelector, Loading } from './ui'
 
 type Props = {
@@ -25,7 +30,7 @@ export default function ExerciseSession({ activity, children }: Props) {
 
   return (
     <>
-       <DifficultySelector
+      <DifficultySelector
         value={difficulty}
         onChange={(level) => {
           setDifficulty(level)
@@ -37,11 +42,14 @@ export default function ExerciseSession({ activity, children }: Props) {
         <Loading text="Loading question..." />
       ) : isError ? (
         error instanceof ApiError && error.status === 404 ? (
-          <p role="status" className="mt-6">
+          <p role="status" className="mt-8 text-muted">
             No questions at this level yet. Try another level.
           </p>
         ) : (
-          <div role="alert" className="mt-6 space-y-2">
+          <div
+            role="alert"
+            className="mt-6 space-y-3 rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger"
+          >
             <p>{friendlyError(error, 'Could not load a question. Is the backend running?')}</p>
             <button className={buttonClass} onClick={() => refetch()}>Try again</button>
           </div>
