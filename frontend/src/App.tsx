@@ -14,7 +14,7 @@ export default function App() {
 
   return (
     <main className="mx-auto max-w-xl p-6">
-      <h1 className="text-2xl font-bold">English Learning</h1>
+      <h1 className="text-2xl font-bold">Tense Lab</h1>
 
       <nav className="mt-4 flex flex-wrap gap-2 border-b pb-3" aria-label="Activities">
         {tabs.map((tab) => (
